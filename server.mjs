@@ -1,5 +1,5 @@
 import express from 'express';
-import { generateText } from 'ai';
+import { generateText, createGateway } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -18,9 +18,18 @@ if (!SECRET_KEY || !PUBLISHABLE_KEY) {
   console.warn('[WARN] Perxona keys not set — avatar features will be unavailable');
 }
 
-const anthropicProvider = ANTHROPIC_API_KEY
-  ? createAnthropic({ apiKey: ANTHROPIC_API_KEY })
-  : null;
+const AI_GATEWAY_API_KEY = process.env.AI_GATEWAY_API_KEY;
+
+// Use Vercel AI Gateway if key is set, otherwise fall back to direct Anthropic
+const aiProvider = AI_GATEWAY_API_KEY
+  ? createGateway({ apiKey: AI_GATEWAY_API_KEY })
+  : ANTHROPIC_API_KEY
+    ? createAnthropic({ apiKey: ANTHROPIC_API_KEY })
+    : null;
+
+const MODEL_ID = AI_GATEWAY_API_KEY
+  ? 'anthropic/claude-opus-4-5'
+  : 'claude-opus-4-5';
 
 const app = express();
 app.use(express.json());
@@ -109,8 +118,8 @@ app.post('/api/present', async (req, res) => {
 app.post('/api/interview', async (req, res) => {
   const { type, history, userAnswer, questionIndex } = req.body;
 
-  if (!anthropicProvider) {
-    return res.status(503).json({ error: 'ANTHROPIC_API_KEY not configured' });
+  if (!aiProvider) {
+    return res.status(503).json({ error: 'AI_GATEWAY_API_KEY or ANTHROPIC_API_KEY not configured' });
   }
 
   const interviewTypes = {
@@ -174,7 +183,7 @@ Feedback must always be constructive, including both positives and specific impr
 
   try {
     const { text } = await generateText({
-      model: anthropicProvider('claude-opus-4-5'),
+      model: aiProvider(MODEL_ID),
       system: systemPrompt,
       messages,
       maxTokens: 1024,
@@ -196,6 +205,6 @@ if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`\n🎙️  Interview AI running → http://localhost:${PORT}\n`);
     console.log(`  Perxona: ${SECRET_KEY ? '✅ configured' : '❌ not configured'}`);
-    console.log(`  Claude:  ${ANTHROPIC_API_KEY ? '✅ configured' : '❌ not configured'}\n`);
+    console.log(`  AI:      ${AI_GATEWAY_API_KEY ? '✅ Vercel AI Gateway' : ANTHROPIC_API_KEY ? '✅ Anthropic direct' : '❌ not configured'}\n`);
   });
 }
