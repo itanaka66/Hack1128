@@ -1,6 +1,8 @@
 {
   "version": 2,
   "routes": [
-    { "src": "/(.*)", "dest": "/api/index.mjs" }
+    { "src": "/api/(.*)", "dest": "/api/index.mjs" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/public/index.html" }
   ]
 }
