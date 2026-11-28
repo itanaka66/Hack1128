@@ -188,8 +188,12 @@ Feedback must always be constructive, including both positives and specific impr
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`\n🎙️  Interview AI running → http://localhost:${PORT}\n`);
-  console.log(`  Perxona: ${SECRET_KEY ? '✅ configured' : '❌ not configured'}`);
-  console.log(`  Claude:  ${ANTHROPIC_API_KEY ? '✅ configured' : '❌ not configured'}\n`);
-});
+export default app;
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`\n🎙️  Interview AI running → http://localhost:${PORT}\n`);
+    console.log(`  Perxona: ${SECRET_KEY ? '✅ configured' : '❌ not configured'}`);
+    console.log(`  Claude:  ${ANTHROPIC_API_KEY ? '✅ configured' : '❌ not configured'}\n`);
+  });
+}
