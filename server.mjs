@@ -1,5 +1,6 @@
 import express from 'express';
-import Anthropic from '@anthropic-ai/sdk';
+import { generateText } from 'ai';
+import { createAnthropic } from '@ai-sdk/anthropic';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -17,7 +18,9 @@ if (!SECRET_KEY || !PUBLISHABLE_KEY) {
   console.warn('[WARN] Perxona keys not set — avatar features will be unavailable');
 }
 
-const anthropic = ANTHROPIC_API_KEY ? new Anthropic({ apiKey: ANTHROPIC_API_KEY }) : null;
+const anthropicProvider = ANTHROPIC_API_KEY
+  ? createAnthropic({ apiKey: ANTHROPIC_API_KEY })
+  : null;
 
 const app = express();
 app.use(express.json());
@@ -105,7 +108,7 @@ app.post('/api/present', async (req, res) => {
 app.post('/api/interview', async (req, res) => {
   const { type, history, userAnswer, questionIndex } = req.body;
 
-  if (!anthropic) {
+  if (!anthropicProvider) {
     return res.status(503).json({ error: 'ANTHROPIC_API_KEY not configured' });
   }
 
@@ -169,21 +172,19 @@ Feedback must always be constructive, including both positives and specific impr
   }
 
   try {
-    const response = await anthropic.messages.create({
-      model: 'claude-opus-4-5',
-      max_tokens: 1024,
+    const { text } = await generateText({
+      model: anthropicProvider('claude-opus-4-5'),
       system: systemPrompt,
       messages,
+      maxTokens: 1024,
     });
 
-    const text = response.content[0].text;
-    // Extract JSON from the response
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error('Invalid response format');
     const result = JSON.parse(jsonMatch[0]);
     res.json(result);
   } catch (e) {
-    console.error('Claude API error:', e);
+    console.error('Vercel AI SDK error:', e);
     res.status(500).json({ error: e.message });
   }
 });
