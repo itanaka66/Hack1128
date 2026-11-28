@@ -49,7 +49,10 @@ async function initAvatar() {
     presenterEl.removeAttribute('hidden');
     avatarPlaceholder.style.display = 'none';
 
-    await import(presenterUrl);
+    await Promise.race([
+      import(presenterUrl),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Presenter load timeout')), 5000)),
+    ]);
 
     presenterEl.addEventListener('PRESENTER_STATUS', (e) => {
       const status = e.detail?.status;
