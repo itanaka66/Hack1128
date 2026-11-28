@@ -1,7 +1,6 @@
 import express from 'express';
 import { generateText, createGateway } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -12,6 +11,7 @@ const PERXONA_API_BASE_URL = process.env.PERXONA_API_BASE_URL || 'https://connec
 const PRESENTER_URL = process.env.PRESENTER_URL || 'https://cdn.perxona.ai/prod/connect/latest/sv-presenter.js';
 const SECRET_KEY = process.env.PERXONA_CONNECT_SECRET_KEY;
 const PUBLISHABLE_KEY = process.env.PERXONA_CONNECT_PUBLISHABLE_KEY;
+const PERXONA_CHATBOT_ID = process.env.PERXONA_CHATBOT_ID;
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
 if (!SECRET_KEY || !PUBLISHABLE_KEY) {
@@ -118,10 +118,6 @@ app.post('/api/present', async (req, res) => {
 app.post('/api/interview', async (req, res) => {
   const { type, history, userAnswer, questionIndex } = req.body;
 
-  if (!aiProvider) {
-    return res.status(503).json({ error: 'AI_GATEWAY_API_KEY or ANTHROPIC_API_KEY not configured' });
-  }
-
   const interviewTypes = {
     newgrad:  'entry-level (new graduate)',
     career:   'mid-career',
@@ -164,20 +160,65 @@ English: Tell me about yourself, Why do you want to work here, greatest achievem
 
 Feedback must always be constructive, including both positives and specific improvement suggestions.`;
 
-  const messages = [];
+  // --- Perxona Chatbot path ---
+  if (PERXONA_CHATBOT_ID) {
+    // Convert history to Perxona message format
+    const perxonaMessages = [];
 
-  // Build message history
-  if (history && history.length > 0) {
-    for (const h of history) {
-      messages.push({ role: h.role, content: h.content });
+    // Inject system prompt as first user turn if no history
+    if (!history || history.length === 0) {
+      perxonaMessages.push({
+        role: 'user',
+        parts: [{ type: 'text', text: systemPrompt }],
+      });
+      perxonaMessages.push({
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Understood. I am ready to conduct the interview.' }],
+      });
+    }
+
+    // Add existing history
+    for (const h of (history || [])) {
+      perxonaMessages.push({
+        role: h.role === 'assistant' ? 'assistant' : 'user',
+        parts: [{ type: 'text', text: h.content }],
+      });
+    }
+
+    // Add current message
+    const currentText = userAnswer
+      ? userAnswer
+      : `Please start the ${selectedType} interview. Ask the first question now. Reply with JSON only.`;
+    perxonaMessages.push({ role: 'user', parts: [{ type: 'text', text: currentText }] });
+
+    try {
+      const data = await perxonaFetch(`/api/v1/connect/chatbots/${PERXONA_CHATBOT_ID}/chat`, {
+        method: 'POST',
+        body: JSON.stringify({ messages: perxonaMessages }),
+      });
+
+      const text = data.reply_text || '';
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error(`Invalid response format: ${text.slice(0, 200)}`);
+      return res.json(JSON.parse(jsonMatch[0]));
+    } catch (e) {
+      console.error('Perxona chatbot error:', e);
+      return res.status(e.status || 500).json({ error: e.message });
     }
   }
 
-  // Add current user answer
+  // --- Fallback: Vercel AI Gateway / Anthropic ---
+  if (!aiProvider) {
+    return res.status(503).json({ error: 'Set PERXONA_CHATBOT_ID, AI_GATEWAY_API_KEY, or ANTHROPIC_API_KEY' });
+  }
+
+  const messages = [];
+  for (const h of (history || [])) {
+    messages.push({ role: h.role, content: h.content });
+  }
   if (userAnswer) {
     messages.push({ role: 'user', content: userAnswer });
   } else {
-    // First message: start the interview
     messages.push({ role: 'user', content: `Please start the interview. Interview type: ${selectedType}. Ask the first question now.` });
   }
 
@@ -191,10 +232,9 @@ Feedback must always be constructive, including both positives and specific impr
 
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error('Invalid response format');
-    const result = JSON.parse(jsonMatch[0]);
-    res.json(result);
+    res.json(JSON.parse(jsonMatch[0]));
   } catch (e) {
-    console.error('Vercel AI SDK error:', e);
+    console.error('AI error:', e);
     res.status(500).json({ error: e.message });
   }
 });
