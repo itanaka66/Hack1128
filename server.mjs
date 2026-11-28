@@ -21,9 +21,7 @@ const anthropic = ANTHROPIC_API_KEY ? new Anthropic({ apiKey: ANTHROPIC_API_KEY 
 
 const app = express();
 app.use(express.json());
-if (!process.env.VERCEL) {
-  app.use(express.static(join(__dirname, 'public')));
-}
+app.use(express.static(join(__dirname, 'public')));
 
 // --- Perxona upstream helper ---
 async function perxonaFetch(path, options = {}) {
