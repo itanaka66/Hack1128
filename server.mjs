@@ -1,6 +1,4 @@
 import express from 'express';
-import { generateText, createGateway } from 'ai';
-import { createAnthropic } from '@ai-sdk/anthropic';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -11,25 +9,13 @@ const PERXONA_API_BASE_URL = process.env.PERXONA_API_BASE_URL || 'https://connec
 const PRESENTER_URL = process.env.PRESENTER_URL || 'https://cdn.perxona.ai/prod/connect/latest/sv-presenter.js';
 const SECRET_KEY = process.env.PERXONA_CONNECT_SECRET_KEY;
 const PUBLISHABLE_KEY = process.env.PERXONA_CONNECT_PUBLISHABLE_KEY;
-const PERXONA_CHATBOT_ID = process.env.PERXONA_CHATBOT_ID;
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
-if (!SECRET_KEY || !PUBLISHABLE_KEY) {
-  console.warn('[WARN] Perxona keys not set — avatar features will be unavailable');
+if (!SECRET_KEY) {
+  console.warn('[WARN] PERXONA_CONNECT_SECRET_KEY not set');
 }
 
-const AI_GATEWAY_API_KEY = process.env.AI_GATEWAY_API_KEY;
-
-// Use Vercel AI Gateway if key is set, otherwise fall back to direct Anthropic
-const aiProvider = AI_GATEWAY_API_KEY
-  ? createGateway({ apiKey: AI_GATEWAY_API_KEY })
-  : ANTHROPIC_API_KEY
-    ? createAnthropic({ apiKey: ANTHROPIC_API_KEY })
-    : null;
-
-const MODEL_ID = AI_GATEWAY_API_KEY
-  ? 'anthropic/claude-opus-4-5'
-  : 'claude-opus-4-5';
+// Cache chatbot ID across warm invocations
+let _chatbotId = process.env.PERXONA_CHATBOT_ID || null;
 
 const app = express();
 app.use(express.json());
@@ -54,6 +40,52 @@ async function perxonaFetch(path, options = {}) {
     throw err;
   }
   return res.json();
+}
+
+const CHATBOT_INSTRUCTIONS = `You are a professional interviewer AI. The user will tell you the interview type in their first message.
+
+Always reply with ONLY a JSON object — no markdown, no extra text — in one of these two formats:
+
+During the interview (questions 1-5):
+{"question":"<next question>","feedback":"<feedback on previous answer, empty string for question 1>","score":<0-5>,"isFinished":false,"summary":""}
+
+After question 5 is answered:
+{"question":"","feedback":"<feedback on final answer>","score":<1-5>,"isFinished":true,"summary":"<2-3 sentence overall evaluation>","totalScore":<1-5>}
+
+Rules:
+- Ask exactly 5 questions total, one at a time
+- Feedback must be constructive with both positives and improvement suggestions
+- Score 0 means no answer yet (first question only)`;
+
+// Get or auto-create the interview chatbot
+async function getChatbotId() {
+  if (_chatbotId) return _chatbotId;
+  if (!SECRET_KEY) throw new Error('PERXONA_CONNECT_SECRET_KEY not configured');
+
+  // Try to find existing chatbot by name
+  const list = await perxonaFetch('/api/v1/connect/chatbots').catch(() => ({ items: [] }));
+  const existing = (list.items || []).find(b => b.name === 'Interview AI');
+  if (existing) {
+    _chatbotId = existing.id;
+    return _chatbotId;
+  }
+
+  // Create new chatbot (multipart/form-data — do NOT set Content-Type, let fetch add boundary)
+  const form = new FormData();
+  form.append('name', 'Interview AI');
+  form.append('custom_instructions', CHATBOT_INSTRUCTIONS);
+
+  const url = `${PERXONA_API_BASE_URL}/api/v1/connect/chatbots`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'X-Connect-Key': SECRET_KEY },
+    body: form,
+  });
+  const created = await res.json();
+  if (!created.id) throw new Error(`Failed to create chatbot: ${JSON.stringify(created)}`);
+  _chatbotId = created.id;
+  console.log('[INFO] Created Perxona chatbot:', _chatbotId);
+  return _chatbotId;
 }
 
 // --- Config endpoint ---
@@ -114,9 +146,13 @@ app.post('/api/present', async (req, res) => {
   }
 });
 
-// --- Interview AI: get next question + evaluate previous answer ---
+// --- Interview AI: Perxona chatbot LLM ---
 app.post('/api/interview', async (req, res) => {
-  const { type, history, userAnswer, questionIndex } = req.body;
+  const { type, history, userAnswer } = req.body;
+
+  if (!SECRET_KEY) {
+    return res.status(503).json({ error: 'PERXONA_CONNECT_SECRET_KEY not configured' });
+  }
 
   const interviewTypes = {
     newgrad:  'entry-level (new graduate)',
@@ -124,118 +160,47 @@ app.post('/api/interview', async (req, res) => {
     tech:     'technical (software engineering)',
     english:  'global / English-language',
   };
-
   const selectedType = interviewTypes[type] || interviewTypes.career;
 
-  const systemPrompt = `You are a professional interviewer AI conducting a ${selectedType} job interview in English.
+  try {
+    const chatbotId = await getChatbotId();
 
-## Your role
-- Ask professional interview questions one at a time
-- Evaluate the candidate's answer and provide constructive feedback
-- The interview consists of exactly 5 questions total
-
-## Response format (always return JSON)
-{
-  "question": "the next question (if questions remain)",
-  "feedback": "feedback on the previous answer (empty string for the first question)",
-  "score": integer 1-5 (evaluation of the previous answer; 0 for the first question),
-  "isFinished": false,
-  "summary": ""
-}
-
-## When the interview is finished (after 5 questions)
-{
-  "question": "",
-  "feedback": "feedback on the final answer",
-  "score": 1-5,
-  "isFinished": true,
-  "summary": "Overall evaluation and improvement points (2-3 sentences)",
-  "totalScore": overall score 1-5
-}
-
-## Sample question areas by type
-Entry-level / mid-career: self-introduction, motivation for applying, strengths and weaknesses, career vision, past experience
-Technical: tech stack, hardest technical problem solved, system design approach, team collaboration
-English: Tell me about yourself, Why do you want to work here, greatest achievement, etc.
-
-Feedback must always be constructive, including both positives and specific improvement suggestions.`;
-
-  // --- Perxona Chatbot path ---
-  if (PERXONA_CHATBOT_ID) {
-    // Convert history to Perxona message format
+    // Build Perxona message array
     const perxonaMessages = [];
 
-    // Inject system prompt as first user turn if no history
+    // On first turn, tell the chatbot which interview type to run
     if (!history || history.length === 0) {
       perxonaMessages.push({
         role: 'user',
-        parts: [{ type: 'text', text: systemPrompt }],
+        parts: [{ type: 'text', text: `Start a ${selectedType} interview. Ask the first question now. Reply with JSON only.` }],
       });
+    } else {
+      // Replay history
+      for (const h of history) {
+        perxonaMessages.push({
+          role: h.role === 'assistant' ? 'assistant' : 'user',
+          parts: [{ type: 'text', text: h.content }],
+        });
+      }
+      // Current user answer
       perxonaMessages.push({
-        role: 'assistant',
-        parts: [{ type: 'text', text: 'Understood. I am ready to conduct the interview.' }],
+        role: 'user',
+        parts: [{ type: 'text', text: userAnswer }],
       });
     }
 
-    // Add existing history
-    for (const h of (history || [])) {
-      perxonaMessages.push({
-        role: h.role === 'assistant' ? 'assistant' : 'user',
-        parts: [{ type: 'text', text: h.content }],
-      });
-    }
-
-    // Add current message
-    const currentText = userAnswer
-      ? userAnswer
-      : `Please start the ${selectedType} interview. Ask the first question now. Reply with JSON only.`;
-    perxonaMessages.push({ role: 'user', parts: [{ type: 'text', text: currentText }] });
-
-    try {
-      const data = await perxonaFetch(`/api/v1/connect/chatbots/${PERXONA_CHATBOT_ID}/chat`, {
-        method: 'POST',
-        body: JSON.stringify({ messages: perxonaMessages }),
-      });
-
-      const text = data.reply_text || '';
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error(`Invalid response format: ${text.slice(0, 200)}`);
-      return res.json(JSON.parse(jsonMatch[0]));
-    } catch (e) {
-      console.error('Perxona chatbot error:', e);
-      return res.status(e.status || 500).json({ error: e.message });
-    }
-  }
-
-  // --- Fallback: Vercel AI Gateway / Anthropic ---
-  if (!aiProvider) {
-    return res.status(503).json({ error: 'Set PERXONA_CHATBOT_ID, AI_GATEWAY_API_KEY, or ANTHROPIC_API_KEY' });
-  }
-
-  const messages = [];
-  for (const h of (history || [])) {
-    messages.push({ role: h.role, content: h.content });
-  }
-  if (userAnswer) {
-    messages.push({ role: 'user', content: userAnswer });
-  } else {
-    messages.push({ role: 'user', content: `Please start the interview. Interview type: ${selectedType}. Ask the first question now.` });
-  }
-
-  try {
-    const { text } = await generateText({
-      model: aiProvider(MODEL_ID),
-      system: systemPrompt,
-      messages,
-      maxTokens: 1024,
+    const data = await perxonaFetch(`/api/v1/connect/chatbots/${chatbotId}/chat`, {
+      method: 'POST',
+      body: JSON.stringify({ messages: perxonaMessages }),
     });
 
+    const text = data.reply_text || '';
     const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error('Invalid response format');
+    if (!jsonMatch) throw new Error(`Unexpected response: ${text.slice(0, 300)}`);
     res.json(JSON.parse(jsonMatch[0]));
   } catch (e) {
-    console.error('AI error:', e);
-    res.status(500).json({ error: e.message });
+    console.error('Interview error:', e);
+    res.status(e.status || 500).json({ error: e.message });
   }
 });
 
@@ -244,7 +209,6 @@ export default app;
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`\n🎙️  Interview AI running → http://localhost:${PORT}\n`);
-    console.log(`  Perxona: ${SECRET_KEY ? '✅ configured' : '❌ not configured'}`);
-    console.log(`  AI:      ${AI_GATEWAY_API_KEY ? '✅ Vercel AI Gateway' : ANTHROPIC_API_KEY ? '✅ Anthropic direct' : '❌ not configured'}\n`);
+    console.log(`  Perxona: ${SECRET_KEY ? '✅ configured' : '❌ not configured'}\n`);
   });
 }
