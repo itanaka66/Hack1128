@@ -72,21 +72,20 @@ async function initAvatar() {
     const { connect_key } = await keyRes.json();
     if (!connect_key) throw new Error('connect_key not returned');
 
-    // Pick first available avatar/scene
+    // Pick first available avatar/scene (optional — works without them too)
     const [avatarsRes, scenesRes] = await Promise.all([
-      fetch('/api/avatars').then(r => r.json()).catch(() => ({ items: [] })),
-      fetch('/api/scenes').then(r => r.json()).catch(() => ({ items: [] })),
+      fetch('/api/avatars').then(r => r.json()).catch(() => ({})),
+      fetch('/api/scenes').then(r => r.json()).catch(() => ({})),
     ]);
 
     const avatarId = avatarsRes?.items?.[0]?.id;
     const sceneId = scenesRes?.items?.[0]?.id;
 
-    if (avatarId) {
-      await presenterEl.initializeWithConnectKey(connect_key, {
-        avatarId,
-        sceneId,
-      });
-    }
+    const initOptions = {};
+    if (avatarId) initOptions.avatarId = avatarId;
+    if (sceneId) initOptions.sceneId = sceneId;
+
+    await presenterEl.initializeWithConnectKey(connect_key, initOptions);
   } catch (e) {
     console.warn('Avatar init failed (continuing without avatar):', e.message);
     avatarPlaceholder.style.display = 'flex';

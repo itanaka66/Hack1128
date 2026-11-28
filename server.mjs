@@ -37,10 +37,11 @@ async function perxonaFetch(path, options = {}) {
       ...(options.headers || {}),
     },
   });
-  if (!res.ok) {
+  const contentType = res.headers.get('content-type') || '';
+  if (!res.ok || !contentType.includes('application/json')) {
     const body = await res.text().catch(() => '');
-    const err = new Error(`Perxona API error ${res.status}: ${body}`);
-    err.status = res.status;
+    const err = new Error(`Perxona API error ${res.status}: ${body.slice(0, 200)}`);
+    err.status = res.status || 502;
     throw err;
   }
   return res.json();
