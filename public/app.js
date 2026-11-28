@@ -55,7 +55,7 @@ async function initAvatar() {
       const status = e.detail?.status;
       if (status === 'Ready') {
         presenterReady = true;
-        statusBadge.textContent = 'アバター準備完了';
+        statusBadge.textContent = 'Avatar Ready';
         statusBadge.className = 'ready';
       }
     });
@@ -101,7 +101,7 @@ async function speak(text) {
     if (!result.success) {
       console.warn('present() failed:', result.code, result.message);
       if (result.code === 1003) {
-        addSystemMessage('⚠️ Perxonaクレジットが不足しています。コンソールで確認してください。');
+        addSystemMessage('⚠️ Perxona credits depleted. Please check your console.');
       }
     }
   } finally {
@@ -112,7 +112,7 @@ async function speak(text) {
 // --- UI helpers ---
 function setStatus(state) {
   if (state === 'active') {
-    statusBadge.textContent = '面接中';
+    statusBadge.textContent = 'In Progress';
     statusBadge.className = 'active';
   }
 }
@@ -130,7 +130,7 @@ function addMessage(role, text, feedback = null, score = null) {
 
   const nameDiv = document.createElement('div');
   nameDiv.className = 'msg-name';
-  nameDiv.textContent = role === 'ai' ? 'AI面接官' : 'あなた';
+  nameDiv.textContent = role === 'ai' ? 'AI Interviewer' : 'You';
 
   const bubbleDiv = document.createElement('div');
   bubbleDiv.className = 'msg-bubble';
@@ -145,7 +145,7 @@ function addMessage(role, text, feedback = null, score = null) {
     if (score) {
       const scoreDiv = document.createElement('div');
       scoreDiv.className = 'feedback-score';
-      scoreDiv.innerHTML = `<span class="stars">${'★'.repeat(score)}${'☆'.repeat(5 - score)}</span><span style="font-size:13px;font-weight:600;color:var(--text)">評価: ${score}/5</span>`;
+      scoreDiv.innerHTML = `<span class="stars">${'★'.repeat(score)}${'☆'.repeat(5 - score)}</span><span style="font-size:13px;font-weight:600;color:var(--text)">Score: ${score}/5</span>`;
       fbDiv.appendChild(scoreDiv);
     }
     fbDiv.appendChild(document.createTextNode(feedback));
@@ -169,7 +169,7 @@ function addSystemMessage(text) {
 function updateProgress(index) {
   const pct = (index / 5) * 100;
   progressFill.style.width = `${pct}%`;
-  progressText.textContent = `質問 ${Math.min(index + 1, 5)} / 5`;
+  progressText.textContent = `Question ${Math.min(index + 1, 5)} / 5`;
 }
 
 function setInputEnabled(enabled) {
@@ -199,7 +199,7 @@ async function askQuestion(userAnswer = null) {
 
     if (!res.ok) {
       const err = await res.json();
-      addSystemMessage(`エラー: ${err.error}`);
+      addSystemMessage(`Error: ${err.error}`);
       return;
     }
 
@@ -228,7 +228,7 @@ async function askQuestion(userAnswer = null) {
 
   } catch (e) {
     console.error('Interview error:', e);
-    addSystemMessage('通信エラーが発生しました。再試行してください。');
+    addSystemMessage('A network error occurred. Please try again.');
     setInputEnabled(true);
   } finally {
     thinkingEl.classList.remove('show');
@@ -244,7 +244,7 @@ async function finishInterview(data) {
     totalScores.push(data.score || 3);
   }
 
-  const closing = '面接は以上です。お疲れ様でした。結果をご確認ください。';
+  const closing = "That concludes the interview — thank you for your time. Please check your results!";
   addMessage('ai', closing);
   await speak(closing);
 
@@ -255,7 +255,7 @@ async function finishInterview(data) {
 
   document.getElementById('result-score').textContent = `${avg}/5`;
   document.getElementById('result-stars').textContent = '★'.repeat(avg) + '☆'.repeat(5 - avg);
-  document.getElementById('result-summary').textContent = data.summary || '面接が完了しました。';
+  document.getElementById('result-summary').textContent = data.summary || 'Interview complete.';
 
   setTimeout(() => {
     interviewScreen.classList.remove('show');
@@ -296,7 +296,7 @@ btnStart.addEventListener('click', async () => {
   interviewActive = true;
   setStatus('active');
 
-  addSystemMessage('面接を開始します。準備ができたらお話しください。');
+  addSystemMessage('Interview starting — answer each question when you are ready.');
   updateProgress(0);
 
   // First question (no userAnswer)

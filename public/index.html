@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>面接AI - AIアバター面接コーチ</title>
+  <title>Interview AI - AI Avatar Interview Coach</title>
   <style>
     :root {
       --bg: #0a0e1a;
@@ -22,7 +22,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+      font-family: 'Inter', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
       height: 100dvh;
@@ -452,11 +452,11 @@
     <div class="logo">
       <div class="logo-icon">🎙️</div>
       <div>
-        <div class="logo-text">面接AI</div>
-        <div class="logo-sub">AIアバター面接コーチ</div>
+        <div class="logo-text">Interview AI</div>
+        <div class="logo-sub">AI Avatar Interview Coach</div>
       </div>
     </div>
-    <div id="status-badge">待機中</div>
+    <div id="status-badge">Standby</div>
   </header>
 
   <div class="main">
@@ -466,19 +466,19 @@
       <div class="avatar-placeholder" id="avatar-placeholder">
         <div class="avatar-icon">🤖</div>
         <div style="text-align:center">
-          <div style="font-weight:600;font-size:16px">AIアバター面接官</div>
-          <div style="font-size:13px;color:var(--muted);margin-top:4px">面接開始後に登場します</div>
+          <div style="font-weight:600;font-size:16px">AI Interviewer</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px">Appears when the interview starts</div>
         </div>
       </div>
       <div class="thinking-indicator" id="thinking">
         <div class="thinking-dots">
           <span></span><span></span><span></span>
         </div>
-        <span>考え中…</span>
+        <span>Thinking…</span>
       </div>
       <div class="avatar-info">
-        <div class="avatar-name" id="avatar-name">AI面接官 Perxona</div>
-        <div class="avatar-role" id="avatar-role">採用担当 / Recruiter AI</div>
+        <div class="avatar-name" id="avatar-name">Perxona Interviewer</div>
+        <div class="avatar-role" id="avatar-role">Recruiting AI</div>
       </div>
     </div>
 
@@ -488,42 +488,42 @@
       <!-- Setup Screen -->
       <div id="setup-screen">
         <div>
-          <h2>面接の種類を選んでください</h2>
-          <p style="margin-top:8px">AIアバター面接官があなたの面接練習をサポートします。5つの質問に答えて、フィードバックを受けましょう。</p>
+          <h2>Choose your interview type</h2>
+          <p style="margin-top:8px">Your AI avatar interviewer will coach you through 5 questions and provide real-time feedback on each answer.</p>
         </div>
 
         <div class="type-grid">
           <div class="type-card selected" data-type="newgrad">
             <div class="type-icon">🎓</div>
-            <div class="type-name">新卒就活</div>
-            <div class="type-desc">学生向け・ES面接対策</div>
+            <div class="type-name">Entry-Level</div>
+            <div class="type-desc">New grad / campus recruit</div>
           </div>
           <div class="type-card" data-type="career">
             <div class="type-icon">💼</div>
-            <div class="type-name">中途転職</div>
-            <div class="type-desc">社会人の転職面接対策</div>
+            <div class="type-name">Mid-Career</div>
+            <div class="type-desc">Experienced professional</div>
           </div>
           <div class="type-card" data-type="tech">
             <div class="type-icon">💻</div>
-            <div class="type-name">技術面接</div>
-            <div class="type-desc">エンジニア向け技術質問</div>
+            <div class="type-name">Technical</div>
+            <div class="type-desc">Software engineering role</div>
           </div>
           <div class="type-card" data-type="english">
             <div class="type-icon">🌐</div>
-            <div class="type-name">英語面接</div>
-            <div class="type-desc">外資系・グローバル企業向け</div>
+            <div class="type-name">Global / English</div>
+            <div class="type-desc">International company</div>
           </div>
         </div>
 
-        <button class="btn-start" id="btn-start">面接を開始する →</button>
+        <button class="btn-start" id="btn-start">Start Interview →</button>
       </div>
 
       <!-- Interview Screen -->
       <div id="interview-screen">
         <div class="progress-bar">
           <div class="progress-label">
-            <span>面接進行中</span>
-            <span id="progress-text">質問 1 / 5</span>
+            <span>Interview in progress</span>
+            <span id="progress-text">Question 1 / 5</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill" id="progress-fill" style="width:0%"></div>
@@ -536,26 +536,26 @@
           <div class="input-row">
             <textarea
               id="answer-input"
-              placeholder="回答を入力してください… (Shift+Enter で改行、Enter で送信)"
+              placeholder="Type your answer… (Enter to send, Shift+Enter for new line)"
               rows="2"
               disabled
             ></textarea>
-            <button class="btn-send" id="btn-send" disabled title="送信">↑</button>
+            <button class="btn-send" id="btn-send" disabled title="Send">↑</button>
           </div>
-          <div class="input-hint">面接官の質問が表示されたら回答してください</div>
+          <div class="input-hint">Answer the interviewer's question when it appears</div>
         </div>
       </div>
 
       <!-- Result Screen -->
       <div id="result-screen">
         <div class="result-card">
-          <div style="font-size:24px;font-weight:700;margin-bottom:16px">面接終了 🎉</div>
+          <div style="font-size:24px;font-weight:700;margin-bottom:16px">Interview Complete 🎉</div>
           <div class="result-score" id="result-score">-</div>
-          <div class="result-label">総合スコア</div>
+          <div class="result-label">Overall Score</div>
           <div class="result-stars" id="result-stars">★★★★★</div>
           <div class="result-summary" id="result-summary"></div>
         </div>
-        <button class="btn-retry" onclick="location.reload()">もう一度練習する</button>
+        <button class="btn-retry" onclick="location.reload()">Practice Again</button>
       </div>
 
     </div>

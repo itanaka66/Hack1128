@@ -110,47 +110,46 @@ app.post('/api/interview', async (req, res) => {
   }
 
   const interviewTypes = {
-    newgrad:  '新卒就活（大学卒業予定者向け）',
-    career:   '中途転職（社会人経験者向け）',
-    tech:     'エンジニア技術面接',
-    english:  '外資系英語面接',
+    newgrad:  'entry-level (new graduate)',
+    career:   'mid-career',
+    tech:     'technical (software engineering)',
+    english:  'global / English-language',
   };
 
   const selectedType = interviewTypes[type] || interviewTypes.career;
 
-  const systemPrompt = `あなたは${selectedType}の面接官AIです。
-面接は日本語で行います（english typeのみ英語）。
+  const systemPrompt = `You are a professional interviewer AI conducting a ${selectedType} job interview in English.
 
-## あなたの役割
-- プロフェッショナルな面接官として質問する
-- 候補者の回答を評価してフィードバックを提供する
-- 面接は全部で5問で構成される
+## Your role
+- Ask professional interview questions one at a time
+- Evaluate the candidate's answer and provide constructive feedback
+- The interview consists of exactly 5 questions total
 
-## 回答フォーマット（必ずJSONで返す）
+## Response format (always return JSON)
 {
-  "question": "次の質問（まだ質問がある場合）",
-  "feedback": "前の回答へのフィードバック（最初の質問なら空文字）",
-  "score": 1〜5の整数（前の回答の評価、最初は0）,
+  "question": "the next question (if questions remain)",
+  "feedback": "feedback on the previous answer (empty string for the first question)",
+  "score": integer 1-5 (evaluation of the previous answer; 0 for the first question),
   "isFinished": false,
   "summary": ""
 }
 
-## 面接が終了した場合（5問終わったら）
+## When the interview is finished (after 5 questions)
 {
   "question": "",
-  "feedback": "最後の回答へのフィードバック",
-  "score": 1〜5,
+  "feedback": "feedback on the final answer",
+  "score": 1-5,
   "isFinished": true,
-  "summary": "全体的な評価と改善点（200文字程度）",
-  "totalScore": 1〜5の総合評価
+  "summary": "Overall evaluation and improvement points (2-3 sentences)",
+  "totalScore": overall score 1-5
 }
 
-## 質問例（面接タイプに応じて選ぶ）
-新卒・転職: 自己紹介、志望動機、強み・弱み、将来のビジョン、職場での経験
-技術面接: 得意な技術スタック、難しかった技術的課題、設計の考え方、チームでの開発経験
-英語面接: Tell me about yourself, Why do you want to work here, etc.
+## Sample question areas by type
+Entry-level / mid-career: self-introduction, motivation for applying, strengths and weaknesses, career vision, past experience
+Technical: tech stack, hardest technical problem solved, system design approach, team collaboration
+English: Tell me about yourself, Why do you want to work here, greatest achievement, etc.
 
-フィードバックは建設的に、改善点と良かった点を必ず含めること。`;
+Feedback must always be constructive, including both positives and specific improvement suggestions.`;
 
   const messages = [];
 
@@ -166,7 +165,7 @@ app.post('/api/interview', async (req, res) => {
     messages.push({ role: 'user', content: userAnswer });
   } else {
     // First message: start the interview
-    messages.push({ role: 'user', content: `面接を開始してください。面接タイプ: ${selectedType}。最初の質問をしてください。` });
+    messages.push({ role: 'user', content: `Please start the interview. Interview type: ${selectedType}. Ask the first question now.` });
   }
 
   try {
@@ -190,7 +189,7 @@ app.post('/api/interview', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`\n🎙️  面接AI起動中 → http://localhost:${PORT}\n`);
+  console.log(`\n🎙️  Interview AI running → http://localhost:${PORT}\n`);
   console.log(`  Perxona: ${SECRET_KEY ? '✅ configured' : '❌ not configured'}`);
   console.log(`  Claude:  ${ANTHROPIC_API_KEY ? '✅ configured' : '❌ not configured'}\n`);
 });
