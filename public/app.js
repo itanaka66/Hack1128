@@ -97,8 +97,16 @@ async function initAvatar() {
     const avatarId = avatarsRes?.items?.[0]?.id;
     const sceneId = scenesRes?.items?.[0]?.id;
 
-    const initOptions = { personalityTrait: 'Professional' };
-    if (avatarId) initOptions.avatarId = avatarId;
+    console.log('[Avatar] available avatars:', avatarsRes?.items?.length ?? 0, 'avatarId:', avatarId);
+
+    if (!avatarId) {
+      console.warn('[Avatar] No avatar configured in Perxona account — skipping presenter init');
+      clearTimeout(readyTimeoutId);
+      avatarPlaceholder.style.display = 'flex';
+      return;
+    }
+
+    const initOptions = { personalityTrait: 'Professional', avatarId };
     if (sceneId) initOptions.sceneId = sceneId;
     if (apiBaseUrl) initOptions.apiBaseUrl = apiBaseUrl;
 
