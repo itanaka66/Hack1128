@@ -123,6 +123,17 @@
     .avatar-name { font-weight: 600; font-size: 14px; }
     .avatar-role { font-size: 12px; color: var(--muted); }
 
+    .avatar-subtitle {
+      display: none;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--text);
+      background: rgba(99,102,241,0.12);
+      border-top: 1px solid rgba(99,102,241,0.3);
+      line-height: 1.5;
+      min-height: 42px;
+    }
+
     .thinking-indicator {
       display: none;
       align-items: center;
@@ -518,6 +529,7 @@
           <div style="font-size:13px;color:var(--muted);margin-top:4px">面接開始時に表示されます</div>
         </div>
       </div>
+      <div class="avatar-subtitle" id="avatar-subtitle"></div>
       <div class="thinking-indicator" id="thinking">
         <div class="thinking-dots">
           <span></span><span></span><span></span>

@@ -2,10 +2,12 @@
 let selectedType = 'newgrad';
 let presenterEl = null;
 let presenterReady = false;
+let avatarSpeaking = false;
 let interviewActive = false;
 let questionIndex = 0;
 let messageHistory = [];
 let totalScores = [];
+let typewriterTimer = null;
 
 // --- DOM refs ---
 const statusBadge = document.getElementById('status-badge');
@@ -76,6 +78,12 @@ async function initAvatar() {
       }
     });
 
+    presenterEl.addEventListener('ALL_PERFORMANCE_FINISHED', () => {
+      avatarSpeaking = false;
+      if (btnMic && interviewActive) btnMic.disabled = false;
+      hideSubtitle();
+    });
+
     presenterEl.addEventListener('CONNECT_KEY_REJECTED', () => {
       clearTimeout(readyTimeoutId);
       console.warn('Connect key rejected — avatar unavailable (domain not whitelisted in Perxona)');
@@ -124,14 +132,38 @@ async function initAvatar() {
   }
 }
 
+// --- Subtitle typewriter ---
+const avatarSubtitle = document.getElementById('avatar-subtitle');
+
+function showSubtitle(text) {
+  if (!avatarSubtitle) return;
+  if (typewriterTimer) { clearTimeout(typewriterTimer); typewriterTimer = null; }
+  avatarSubtitle.textContent = '';
+  avatarSubtitle.style.display = 'block';
+  const isEnglish = /[A-Za-z]/.test(text.slice(0, 20));
+  const msPerChar = isEnglish ? 55 : 110;
+  let i = 0;
+  function next() {
+    if (i < text.length) {
+      avatarSubtitle.textContent = text.slice(0, ++i);
+      typewriterTimer = setTimeout(next, msPerChar);
+    }
+  }
+  next();
+}
+
+function hideSubtitle() {
+  if (avatarSubtitle) avatarSubtitle.style.display = 'none';
+  if (typewriterTimer) { clearTimeout(typewriterTimer); typewriterTimer = null; }
+}
+
 // --- Speak via avatar ---
 async function speak(text) {
   if (!presenterEl || !presenterReady) return;
-  // Disable mic while avatar is speaking
-  if (recognition && isListening) {
-    recognition.stop();
-  }
+  avatarSpeaking = true;
+  if (recognition && isListening) recognition.stop();
   if (btnMic) btnMic.disabled = true;
+  showSubtitle(text);
   thinkingEl.classList.add('show');
   try {
     const result = await presenterEl.present(text);
@@ -140,10 +172,16 @@ async function speak(text) {
       if (result.code === 1003) {
         addSystemMessage('⚠️ Perxonaのクレジットが不足しています。コンソールをご確認ください。');
       }
+      avatarSpeaking = false;
+      if (btnMic && interviewActive) btnMic.disabled = false;
+      hideSubtitle();
     }
+  } catch (e) {
+    avatarSpeaking = false;
+    if (btnMic && interviewActive) btnMic.disabled = false;
+    hideSubtitle();
   } finally {
     thinkingEl.classList.remove('show');
-    if (btnMic) btnMic.disabled = !interviewActive;
   }
 }
 
