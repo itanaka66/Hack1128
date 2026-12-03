@@ -87,16 +87,18 @@ async function initAvatar() {
     const { connect_key } = await keyRes.json();
     if (!connect_key) throw new Error('connect_key not returned');
 
-    // Pick first available avatar/scene (optional — works without them too)
-    const [avatarsRes, scenesRes] = await Promise.all([
+    // Pick first available avatar/scene/voice
+    const [avatarsRes, scenesRes, voicesRes] = await Promise.all([
       fetch('/api/avatars').then(r => r.json()).catch(() => ({})),
       fetch('/api/scenes').then(r => r.json()).catch(() => ({})),
+      fetch('/api/voices').then(r => r.json()).catch(() => ({})),
     ]);
 
     const avatarId = avatarsRes?.items?.[0]?.avatar_id;
     const sceneId = scenesRes?.items?.[0]?.scene_id;
+    const voiceId = voicesRes?.items?.[0]?.voice_id ?? voicesRes?.items?.[0]?.id;
 
-    console.log('[Avatar] available avatars:', avatarsRes?.items?.length ?? 0, 'avatarId:', avatarId);
+    console.log('[Avatar] avatarId:', avatarId, 'sceneId:', sceneId, 'voiceId:', voiceId);
 
     if (!avatarId) {
       console.warn('[Avatar] No avatar configured in Perxona account — skipping presenter init');
@@ -107,6 +109,7 @@ async function initAvatar() {
 
     const initOptions = { avatarId };
     if (sceneId) initOptions.sceneId = sceneId;
+    if (voiceId) initOptions.voiceId = voiceId;
 
     console.log('[Avatar] initializeWithConnectKey', initOptions);
     await presenterEl.initializeWithConnectKey(connect_key, initOptions);
