@@ -468,6 +468,53 @@
     }
     .btn-lang:hover { border-color: var(--accent); color: var(--accent); }
 
+    .input-mode-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .btn-mode {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-mode:hover { border-color: var(--accent); color: var(--text); }
+    .btn-mode.active {
+      background: rgba(99,102,241,0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-mode:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .mic-listening-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px;
+      background: rgba(239,68,68,0.08);
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .mic-listening-banner.show { display: flex; }
+    .mic-pulse {
+      width: 10px; height: 10px;
+      background: var(--danger);
+      border-radius: 50%;
+      animation: blink 0.8s infinite;
+    }
+
     .btn-back {
       background: none;
       border: 1px solid var(--border);
@@ -622,18 +669,25 @@
         <div id="messages"></div>
 
         <div class="input-area">
+          <div class="mic-listening-banner" id="mic-listening-banner">
+            <div class="mic-pulse"></div>
+            <span id="mic-listening-text" data-i18n="micListening">聞き取り中… 話してください</span>
+          </div>
+          <div class="input-mode-bar">
+            <button id="btn-mode-text" class="btn-mode active" data-mode="text">⌨️ <span data-i18n="modeText">テキスト</span></button>
+            <button id="btn-mode-mic" class="btn-mode" data-mode="mic">🎤 <span data-i18n="modeMic">音声</span></button>
+          </div>
           <div class="input-row">
             <textarea
               id="answer-input"
               data-i18n-placeholder="answerPlaceholder"
-              placeholder="回答を入力、またはマイクボタンで話す"
+              placeholder="回答を入力してください"
               rows="2"
               disabled
             ></textarea>
-            <button class="btn-mic" id="btn-mic" disabled title="マイクで回答">🎤</button>
             <button class="btn-send" id="btn-send" disabled title="送信">↑</button>
           </div>
-          <div class="input-hint" data-i18n="inputHint">回答を入力またはマイクで話してください</div>
+          <div class="input-hint" id="input-hint" data-i18n="inputHintText">Enterで送信 / Shift+Enterで改行</div>
         </div>
       </div>
 

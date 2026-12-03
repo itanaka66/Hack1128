@@ -14,8 +14,11 @@ const T = {
     typeEnglish: '英語面接', typeEnglishDesc: '外資系・グローバル企業',
     btnStart: '面接を始める →',
     progressLabel: '面接進行中',
-    answerPlaceholder: '回答を入力、またはマイクボタンで話す',
-    inputHint: '回答を入力またはマイクで話してください',
+    modeText: 'テキスト', modeMic: '音声',
+    answerPlaceholder: '回答を入力してください',
+    inputHintText: 'Enterで送信 / Shift+Enterで改行',
+    inputHintMic: 'アバターがしゃべり終わったら自動で録音開始します',
+    micListening: '聞き取り中… 話してください',
     thinking: '考え中…',
     avatarRole: '採用AI',
     resultTitle: '面接終了 🎉',
@@ -37,8 +40,11 @@ const T = {
     typeEnglish: 'English Interview', typeEnglishDesc: 'Global & international companies',
     btnStart: 'Start Interview →',
     progressLabel: 'Interview in Progress',
-    answerPlaceholder: 'Type your answer or use the mic',
-    inputHint: 'Type your answer or speak with the mic button',
+    modeText: 'Text', modeMic: 'Voice',
+    answerPlaceholder: 'Type your answer',
+    inputHintText: 'Enter to send / Shift+Enter for new line',
+    inputHintMic: 'Recording starts automatically after the avatar speaks',
+    micListening: 'Listening… please speak',
     thinking: 'Thinking…',
     avatarRole: 'Hiring AI',
     resultTitle: 'Interview Complete 🎉',
@@ -88,12 +94,15 @@ const resultScreen = document.getElementById('result-screen');
 const messagesEl = document.getElementById('messages');
 const answerInput = document.getElementById('answer-input');
 const btnSend = document.getElementById('btn-send');
-const btnMic = document.getElementById('btn-mic');
 const btnStart = document.getElementById('btn-start');
 const progressFill = document.getElementById('progress-fill');
 const progressText = document.getElementById('progress-text');
 const thinkingEl = document.getElementById('thinking');
 const avatarPlaceholder = document.getElementById('avatar-placeholder');
+const micListeningBanner = document.getElementById('mic-listening-banner');
+const inputHintEl = document.getElementById('input-hint');
+const btnModeText = document.getElementById('btn-mode-text');
+const btnModeMic = document.getElementById('btn-mode-mic');
 
 // --- Interview type selection ---
 document.querySelectorAll('.type-card').forEach(card => {
@@ -150,12 +159,13 @@ async function initAvatar() {
 
     presenterEl.addEventListener('ALL_PERFORMANCE_FINISHED', () => {
       avatarSpeaking = false;
-      if (btnMic && interviewActive) btnMic.disabled = false;
       hideSubtitle();
       if (pendingMessageCallback) {
         pendingMessageCallback();
         pendingMessageCallback = null;
       }
+      // Auto-start mic in voice mode
+      startRecognitionIfMicMode();
     });
 
     presenterEl.addEventListener('CONNECT_KEY_REJECTED', () => {
@@ -240,7 +250,6 @@ async function speak(text, onFinished) {
   avatarSpeaking = true;
   pendingMessageCallback = onFinished || null;
   if (recognition && isListening) recognition.stop();
-  if (btnMic) btnMic.disabled = true;
   showSubtitle(text);
   thinkingEl.classList.add('show');
   try {
@@ -251,13 +260,11 @@ async function speak(text, onFinished) {
         addSystemMessage('⚠️ Perxonaのクレジットが不足しています。コンソールをご確認ください。');
       }
       avatarSpeaking = false;
-      if (btnMic && interviewActive) btnMic.disabled = false;
       hideSubtitle();
       if (pendingMessageCallback) { pendingMessageCallback(); pendingMessageCallback = null; }
     }
   } catch (e) {
     avatarSpeaking = false;
-    if (btnMic && interviewActive) btnMic.disabled = false;
     hideSubtitle();
     if (pendingMessageCallback) { pendingMessageCallback(); pendingMessageCallback = null; }
   } finally {
@@ -360,16 +367,49 @@ function addSystemMessage(text) {
 function updateProgress(index) {
   const pct = (index / 5) * 100;
   progressFill.style.width = `${pct}%`;
-  progressText.textContent = `質問 ${Math.min(index + 1, 5)} / 5`;
+  const q = currentLang === 'en' ? 'Q' : '質問';
+  progressText.textContent = `${q} ${Math.min(index + 1, 5)} / 5`;
 }
 
-function setInputEnabled(enabled) {
-  answerInput.disabled = !enabled;
-  btnSend.disabled = !enabled;
-  if (btnMic) btnMic.disabled = !enabled;
-  if (enabled) {
-    answerInput.focus();
+// --- Input mode (text | mic) ---
+let inputMode = 'text';
+
+function setInputMode(mode) {
+  inputMode = mode;
+  btnModeText.classList.toggle('active', mode === 'text');
+  btnModeMic.classList.toggle('active', mode === 'mic');
+  if (mode === 'text') {
+    answerInput.disabled = !interviewActive || avatarSpeaking;
+    btnSend.disabled = !interviewActive || avatarSpeaking;
+    micListeningBanner.classList.remove('show');
+    inputHintEl.textContent = t('inputHintText');
+    answerInput.placeholder = t('answerPlaceholder');
+  } else {
+    answerInput.disabled = true;
+    btnSend.disabled = true;
+    inputHintEl.textContent = t('inputHintMic');
+    answerInput.placeholder = '';
   }
+}
+
+btnModeText.addEventListener('click', () => setInputMode('text'));
+btnModeMic.addEventListener('click', () => {
+  if (!recognition) {
+    addSystemMessage(currentLang === 'en'
+      ? '⚠️ Speech recognition is not supported in this browser.'
+      : '⚠️ このブラウザは音声認識に対応していません。');
+    return;
+  }
+  setInputMode('mic');
+});
+
+function setInputEnabled(enabled) {
+  if (inputMode === 'text') {
+    answerInput.disabled = !enabled;
+    btnSend.disabled = !enabled;
+    if (enabled) answerInput.focus();
+  }
+  // Mic mode: controlled by recognition state, not this flag
 }
 
 // --- Voice input (SpeechRecognition) ---
@@ -377,19 +417,16 @@ const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechReco
 let recognition = null;
 let isListening = false;
 
-if (SpeechRecognitionAPI && btnMic) {
+if (SpeechRecognitionAPI) {
   recognition = new SpeechRecognitionAPI();
-  recognition.lang = 'en-US';
   recognition.continuous = false;
   recognition.interimResults = true;
 
   recognition.onstart = () => {
     isListening = true;
-    btnMic.classList.add('listening');
-    btnMic.textContent = '⏹';
-    const lang = recognition.lang === 'en-US' ? '英語' : '日本語';
-    answerInput.placeholder = `聞き取り中… (${lang}で話してください)`;
+    micListeningBanner.classList.add('show');
     answerInput.value = '';
+    answerInput.style.height = '';
   };
 
   recognition.onresult = (event) => {
@@ -401,10 +438,8 @@ if (SpeechRecognitionAPI && btnMic) {
 
   recognition.onend = () => {
     isListening = false;
-    btnMic.classList.remove('listening');
-    btnMic.textContent = '🎤';
-    answerInput.placeholder = '回答を入力、またはマイクボタンで英語を話す';
-    if (answerInput.value.trim()) {
+    micListeningBanner.classList.remove('show');
+    if (inputMode === 'mic' && answerInput.value.trim()) {
       sendAnswer();
     }
   };
@@ -412,24 +447,27 @@ if (SpeechRecognitionAPI && btnMic) {
   recognition.onerror = (event) => {
     console.warn('Speech recognition error:', event.error);
     isListening = false;
-    btnMic.classList.remove('listening');
-    btnMic.textContent = '🎤';
-    answerInput.placeholder = '回答を入力、またはマイクボタンで英語を話す';
+    micListeningBanner.classList.remove('show');
     if (event.error === 'not-allowed') {
-      addSystemMessage('⚠️ マイクのアクセスが拒否されました。ブラウザの設定を確認してください。');
+      addSystemMessage(currentLang === 'en'
+        ? '⚠️ Microphone access denied. Please check browser settings.'
+        : '⚠️ マイクのアクセスが拒否されました。ブラウザの設定を確認してください。');
+      setInputMode('text');
     }
   };
+} else {
+  // Hide mic mode button if unsupported
+  btnModeMic.style.display = 'none';
+}
 
-  btnMic.addEventListener('click', () => {
-    if (btnMic.disabled) return;
-    if (isListening) {
-      recognition.stop();
-    } else {
-      recognition.start();
-    }
-  });
-} else if (btnMic) {
-  btnMic.style.display = 'none';
+function startRecognitionIfMicMode() {
+  if (inputMode !== 'mic' || !recognition || !interviewActive || avatarSpeaking) return;
+  try {
+    recognition.lang = selectedType === 'english' ? 'en-US' : 'ja-JP';
+    recognition.start();
+  } catch (e) {
+    console.warn('recognition.start() failed:', e.message);
+  }
 }
 
 // --- Interview logic ---
@@ -545,10 +583,7 @@ btnStart.addEventListener('click', async () => {
     await presenterEl.resumeAudioPlayback().catch(() => {});
   }
 
-  // Set mic language based on interview type
-  if (recognition) {
-    recognition.lang = selectedType === 'english' ? 'en-US' : 'ja-JP';
-  }
+  // Recognition lang set dynamically in startRecognitionIfMicMode()
 
   btnStart.disabled = true;
   setupScreen.style.display = 'none';
