@@ -47,25 +47,39 @@ async function initAvatar() {
     }
 
     presenterEl = document.getElementById('presenter');
-    presenterEl.removeAttribute('hidden');
-    avatarPlaceholder.style.display = 'none';
+    // Keep presenter hidden until Ready — do NOT show it here
 
     await Promise.race([
       import(presenterUrl),
       new Promise((_, reject) => setTimeout(() => reject(new Error('Presenter load timeout')), 15000)),
     ]);
 
+    // Show presenter only when Perxona reports Ready; fall back to placeholder after 30s
+    let readyTimeoutId = setTimeout(() => {
+      if (!presenterReady) {
+        console.warn('Avatar Ready timeout — hiding presenter');
+        presenterEl.setAttribute('hidden', '');
+        avatarPlaceholder.style.display = 'flex';
+      }
+    }, 30000);
+
     presenterEl.addEventListener('PRESENTER_STATUS', (e) => {
       const status = e.detail?.status;
       if (status === 'Ready') {
+        clearTimeout(readyTimeoutId);
         presenterReady = true;
+        presenterEl.removeAttribute('hidden');
+        avatarPlaceholder.style.display = 'none';
         statusBadge.textContent = 'アバター準備完了';
         statusBadge.className = 'ready';
       }
     });
 
     presenterEl.addEventListener('CONNECT_KEY_REJECTED', () => {
+      clearTimeout(readyTimeoutId);
       console.warn('Connect key rejected');
+      presenterEl.setAttribute('hidden', '');
+      avatarPlaceholder.style.display = 'flex';
       setStatus('error');
     });
 
