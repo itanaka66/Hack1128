@@ -96,9 +96,13 @@ async function initAvatar() {
 
     const avatarId = avatarsRes?.items?.[0]?.avatar_id;
     const sceneId = scenesRes?.items?.[0]?.scene_id;
-    const voiceId = voicesRes?.items?.[0]?.voice_id ?? voicesRes?.items?.[0]?.id;
+    const voices = voicesRes?.items ?? [];
+    console.log('[Avatar] voices:', voices.map(v => ({ id: v.voice_id ?? v.id, name: v.name, gender: v.gender })));
+    const femaleVoice = voices.find(v => v.gender === 'female' || v.gender === 'Female' || /female|girl|woman/i.test(v.name));
+    const selectedVoice = femaleVoice ?? voices[0];
+    const voiceId = selectedVoice?.voice_id ?? selectedVoice?.id;
 
-    console.log('[Avatar] avatarId:', avatarId, 'sceneId:', sceneId, 'voiceId:', voiceId);
+    console.log('[Avatar] avatarId:', avatarId, 'sceneId:', sceneId, 'voiceId:', voiceId, 'voice:', selectedVoice?.name);
 
     if (!avatarId) {
       console.warn('[Avatar] No avatar configured in Perxona account — skipping presenter init');
