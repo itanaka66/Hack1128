@@ -15,9 +15,12 @@ const T = {
     btnStart: '面接を始める →',
     progressLabel: '面接進行中',
     modeText: 'テキスト', modeMic: '音声',
+    modeTextHint: '入力して送信', modeMicHint: '話して自動送信',
+    modeDialogTitle: '回答方法を選択してください',
+    modeDialogDesc: 'インタビュー中は変更できません',
     answerPlaceholder: '回答を入力してください',
     inputHintText: 'Enterで送信 / Shift+Enterで改行',
-    inputHintMic: 'アバターがしゃべり終わったら自動で録音開始します',
+    inputHintMic: 'アバター発話後に自動録音。テキスト入力でも送信できます',
     micListening: '聞き取り中… 話してください',
     thinking: '考え中…',
     avatarRole: '採用AI',
@@ -41,9 +44,12 @@ const T = {
     btnStart: 'Start Interview →',
     progressLabel: 'Interview in Progress',
     modeText: 'Text', modeMic: 'Voice',
+    modeTextHint: 'Type and send', modeMicHint: 'Speak to auto-send',
+    modeDialogTitle: 'Choose your answer method',
+    modeDialogDesc: 'Cannot be changed during the interview',
     answerPlaceholder: 'Type your answer',
     inputHintText: 'Enter to send / Shift+Enter for new line',
-    inputHintMic: 'Recording starts automatically after the avatar speaks',
+    inputHintMic: 'Auto-records after avatar speaks. You can also type to send.',
     micListening: 'Listening… please speak',
     thinking: 'Thinking…',
     avatarRole: 'Hiring AI',
@@ -101,8 +107,7 @@ const thinkingEl = document.getElementById('thinking');
 const avatarPlaceholder = document.getElementById('avatar-placeholder');
 const micListeningBanner = document.getElementById('mic-listening-banner');
 const inputHintEl = document.getElementById('input-hint');
-const btnModeText = document.getElementById('btn-mode-text');
-const btnModeMic = document.getElementById('btn-mode-mic');
+const modeDialogOverlay = document.getElementById('mode-dialog-overlay');
 
 // --- Interview type selection ---
 document.querySelectorAll('.type-card').forEach(card => {
@@ -295,10 +300,12 @@ document.getElementById('btn-back').addEventListener('click', () => {
     pendingMessageCallback = null;
   }
   interviewActive = false;
+  inputMode = 'text';
   questionIndex = 0;
   messageHistory = [];
   totalScores = [];
   messagesEl.innerHTML = '';
+  micListeningBanner.classList.remove('show');
   progressFill.style.width = '0%';
   progressText.textContent = '';
   setInputEnabled(false);
@@ -376,40 +383,44 @@ let inputMode = 'text';
 
 function setInputMode(mode) {
   inputMode = mode;
-  btnModeText.classList.toggle('active', mode === 'text');
-  btnModeMic.classList.toggle('active', mode === 'mic');
   if (mode === 'text') {
-    answerInput.disabled = !interviewActive || avatarSpeaking;
-    btnSend.disabled = !interviewActive || avatarSpeaking;
     micListeningBanner.classList.remove('show');
     inputHintEl.textContent = t('inputHintText');
     answerInput.placeholder = t('answerPlaceholder');
   } else {
-    answerInput.disabled = true;
-    btnSend.disabled = true;
     inputHintEl.textContent = t('inputHintMic');
-    answerInput.placeholder = '';
+    answerInput.placeholder = t('answerPlaceholder');
   }
 }
 
-btnModeText.addEventListener('click', () => setInputMode('text'));
-btnModeMic.addEventListener('click', () => {
-  if (!recognition) {
-    addSystemMessage(currentLang === 'en'
-      ? '⚠️ Speech recognition is not supported in this browser.'
-      : '⚠️ このブラウザは音声認識に対応していません。');
-    return;
-  }
-  setInputMode('mic');
-});
+// --- Mode selection dialog ---
+function showModeDialog() {
+  return new Promise(resolve => {
+    modeDialogOverlay.hidden = false;
+    function choose(mode) {
+      modeDialogOverlay.hidden = true;
+      resolve(mode);
+    }
+    document.getElementById('mode-choose-text').onclick = () => choose('text');
+    document.getElementById('mode-choose-mic').onclick = () => {
+      if (!recognition) {
+        modeDialogOverlay.hidden = true;
+        addSystemMessage(currentLang === 'en'
+          ? '⚠️ Speech recognition is not supported in this browser. Using text mode.'
+          : '⚠️ このブラウザは音声認識に対応していません。テキストモードで進めます。');
+        resolve('text');
+      } else {
+        choose('mic');
+      }
+    };
+  });
+}
 
 function setInputEnabled(enabled) {
-  if (inputMode === 'text') {
-    answerInput.disabled = !enabled;
-    btnSend.disabled = !enabled;
-    if (enabled) answerInput.focus();
-  }
-  // Mic mode: controlled by recognition state, not this flag
+  // Both modes: textarea and send always available to the user
+  answerInput.disabled = !enabled;
+  btnSend.disabled = !enabled;
+  if (enabled) answerInput.focus();
 }
 
 // --- Voice input (SpeechRecognition) ---
@@ -583,7 +594,9 @@ btnStart.addEventListener('click', async () => {
     await presenterEl.resumeAudioPlayback().catch(() => {});
   }
 
-  // Recognition lang set dynamically in startRecognitionIfMicMode()
+  // Ask input mode before starting (from user gesture context)
+  const chosenMode = await showModeDialog();
+  setInputMode(chosenMode);
 
   btnStart.disabled = true;
   setupScreen.style.display = 'none';

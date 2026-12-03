@@ -454,6 +454,38 @@
     }
     .btn-retry:hover { border-color: var(--accent); }
 
+    /* Mode selection dialog */
+    .mode-dialog-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(4px);
+    }
+    .mode-dialog-overlay[hidden] { display: none !important; }
+    .mode-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      width: min(400px, 90vw);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .mode-dialog-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .mode-dialog-desc { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+    .mode-dialog-buttons { display: flex; gap: 16px; }
+    .mode-choose-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 24px 16px;
+      background: var(--surface2); border: 2px solid var(--border);
+      border-radius: 16px; cursor: pointer; transition: all 0.2s; color: var(--text);
+    }
+    .mode-choose-btn:hover { border-color: var(--accent); background: rgba(99,102,241,0.1); }
+    .mode-choose-icon { font-size: 36px; }
+    .mode-choose-label { font-size: 16px; font-weight: 700; }
+    .mode-choose-hint { font-size: 12px; color: var(--muted); }
+
     .btn-lang {
       padding: 4px 12px;
       background: var(--surface2);
@@ -673,10 +705,6 @@
             <div class="mic-pulse"></div>
             <span id="mic-listening-text" data-i18n="micListening">聞き取り中… 話してください</span>
           </div>
-          <div class="input-mode-bar">
-            <button id="btn-mode-text" class="btn-mode active" data-mode="text">⌨️ <span data-i18n="modeText">テキスト</span></button>
-            <button id="btn-mode-mic" class="btn-mode" data-mode="mic">🎤 <span data-i18n="modeMic">音声</span></button>
-          </div>
           <div class="input-row">
             <textarea
               id="answer-input"
@@ -703,6 +731,26 @@
         <button class="btn-retry" onclick="location.reload()" data-i18n="btnRetry">もう一度練習する</button>
       </div>
 
+    </div>
+  </div>
+
+  <!-- Input Mode Dialog -->
+  <div id="mode-dialog-overlay" class="mode-dialog-overlay" hidden>
+    <div class="mode-dialog">
+      <div class="mode-dialog-title" data-i18n="modeDialogTitle">回答方法を選択してください</div>
+      <div class="mode-dialog-desc" data-i18n="modeDialogDesc">インタビュー中は変更できません</div>
+      <div class="mode-dialog-buttons">
+        <button id="mode-choose-text" class="mode-choose-btn">
+          <span class="mode-choose-icon">⌨️</span>
+          <span class="mode-choose-label" data-i18n="modeText">テキスト</span>
+          <span class="mode-choose-hint" data-i18n="modeTextHint">入力して送信</span>
+        </button>
+        <button id="mode-choose-mic" class="mode-choose-btn">
+          <span class="mode-choose-icon">🎤</span>
+          <span class="mode-choose-label" data-i18n="modeMic">音声</span>
+          <span class="mode-choose-hint" data-i18n="modeMicHint">話して自動送信</span>
+        </button>
+      </div>
     </div>
   </div>
 
