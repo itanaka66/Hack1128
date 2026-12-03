@@ -8,6 +8,7 @@ let questionIndex = 0;
 let messageHistory = [];
 let totalScores = [];
 let typewriterTimer = null;
+let pendingMessageCallback = null;
 
 // --- DOM refs ---
 const statusBadge = document.getElementById('status-badge');
@@ -82,6 +83,10 @@ async function initAvatar() {
       avatarSpeaking = false;
       if (btnMic && interviewActive) btnMic.disabled = false;
       hideSubtitle();
+      if (pendingMessageCallback) {
+        pendingMessageCallback();
+        pendingMessageCallback = null;
+      }
     });
 
     presenterEl.addEventListener('CONNECT_KEY_REJECTED', () => {
@@ -158,9 +163,13 @@ function hideSubtitle() {
 }
 
 // --- Speak via avatar ---
-async function speak(text) {
-  if (!presenterEl || !presenterReady) return;
+async function speak(text, onFinished) {
+  if (!presenterEl || !presenterReady) {
+    if (onFinished) onFinished();
+    return;
+  }
   avatarSpeaking = true;
+  pendingMessageCallback = onFinished || null;
   if (recognition && isListening) recognition.stop();
   if (btnMic) btnMic.disabled = true;
   showSubtitle(text);
@@ -175,11 +184,13 @@ async function speak(text) {
       avatarSpeaking = false;
       if (btnMic && interviewActive) btnMic.disabled = false;
       hideSubtitle();
+      if (pendingMessageCallback) { pendingMessageCallback(); pendingMessageCallback = null; }
     }
   } catch (e) {
     avatarSpeaking = false;
     if (btnMic && interviewActive) btnMic.disabled = false;
     hideSubtitle();
+    if (pendingMessageCallback) { pendingMessageCallback(); pendingMessageCallback = null; }
   } finally {
     thinkingEl.classList.remove('show');
   }
@@ -353,14 +364,13 @@ async function askQuestion(userAnswer = null) {
       return;
     }
 
-    // Add AI question to chat — update UI immediately, speak in background
+    // Speak question first; add to chat after avatar finishes
     if (data.question) {
       messageHistory.push({ role: 'assistant', content: data.question });
-      addMessage('ai', data.question);
       questionIndex++;
       updateProgress(questionIndex);
       setInputEnabled(true);
-      speak(data.question); // fire-and-forget: don't block UI on avatar speech
+      speak(data.question, () => addMessage('ai', data.question));
     }
 
   } catch (e) {
@@ -382,8 +392,7 @@ async function finishInterview(data) {
   }
 
   const closing = "以上で面接は終了です。ご参加ありがとうございました。結果をご確認ください！";
-  addMessage('ai', closing);
-  speak(closing); // fire-and-forget
+  speak(closing, () => addMessage('ai', closing));
 
   // Show result
   const avg = totalScores.length
