@@ -189,10 +189,26 @@ app.post('/api/interview', async (req, res) => {
       });
     }
 
-    const data = await perxonaFetch(`/api/v1/connect/chatbots/${chatbotId}/chat`, {
-      method: 'POST',
-      body: JSON.stringify({ messages: perxonaMessages }),
-    });
+    let data;
+    try {
+      data = await perxonaFetch(`/api/v1/connect/chatbots/${chatbotId}/chat`, {
+        method: 'POST',
+        body: JSON.stringify({ messages: perxonaMessages }),
+      });
+    } catch (e) {
+      // Chatbot not found (deleted) — reset cache and retry with a fresh one
+      if (e.status === 404) {
+        console.warn('[WARN] Chatbot not found, resetting and recreating...');
+        _chatbotId = null;
+        const newId = await getChatbotId();
+        data = await perxonaFetch(`/api/v1/connect/chatbots/${newId}/chat`, {
+          method: 'POST',
+          body: JSON.stringify({ messages: perxonaMessages }),
+        });
+      } else {
+        throw e;
+      }
+    }
 
     const text = data.reply_text || '';
     const jsonMatch = text.match(/\{[\s\S]*\}/);
