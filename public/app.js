@@ -94,8 +94,8 @@ async function initAvatar() {
       fetch('/api/scenes').then(r => r.json()).catch(() => ({})),
     ]);
 
-    const avatarId = avatarsRes?.items?.[0]?.id;
-    const sceneId = scenesRes?.items?.[0]?.id;
+    const avatarId = avatarsRes?.items?.[0]?.avatar_id;
+    const sceneId = scenesRes?.items?.[0]?.scene_id ?? scenesRes?.items?.[0]?.id;
 
     console.log('[Avatar] available avatars:', avatarsRes?.items?.length ?? 0, 'avatarId:', avatarId);
 
