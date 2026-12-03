@@ -94,7 +94,7 @@ async function initAvatar() {
     ]);
 
     const avatarId = avatarsRes?.items?.[0]?.avatar_id;
-    const sceneId = scenesRes?.items?.[0]?.scene_id ?? scenesRes?.items?.[0]?.id;
+    const sceneId = scenesRes?.items?.[0]?.scene_id;
 
     console.log('[Avatar] available avatars:', avatarsRes?.items?.length ?? 0, 'avatarId:', avatarId);
 
@@ -106,9 +106,8 @@ async function initAvatar() {
     }
 
     const initOptions = { personalityTrait: 'Professional', avatarId };
-    if (sceneId) initOptions.sceneId = sceneId;
 
-    console.log('[Avatar] initializeWithConnectKey', { avatarId, sceneId, apiBaseUrl });
+    console.log('[Avatar] initializeWithConnectKey', initOptions);
     await presenterEl.initializeWithConnectKey(connect_key, initOptions);
   } catch (e) {
     console.warn('Avatar init failed (continuing without avatar):', e.message);
