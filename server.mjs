@@ -6,7 +6,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const PORT = process.env.PORT || 8083;
 const PERXONA_API_BASE_URL = process.env.PERXONA_API_BASE_URL || 'https://console.perxona.ai/asia';
-const PRESENTER_URL = process.env.PRESENTER_URL || 'https://cdn.perxona.ai/prod/connect/latest/widget/entry/presenter.js';
+const PRESENTER_URL = process.env.PRESENTER_URL || 'https://cdn.perxona.ai/asia/prod/connect/latest/widget/entry/presenter.js';
 const SECRET_KEY = process.env.PERXONA_CONNECT_SECRET_KEY;
 const PUBLISHABLE_KEY = process.env.PERXONA_CONNECT_PUBLISHABLE_KEY;
 

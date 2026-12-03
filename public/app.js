@@ -105,7 +105,7 @@ async function initAvatar() {
       return;
     }
 
-    const initOptions = { personalityTrait: 'Professional', avatarId, apiBaseUrl };
+    const initOptions = { avatarId };
     if (sceneId) initOptions.sceneId = sceneId;
 
     console.log('[Avatar] initializeWithConnectKey', initOptions);
