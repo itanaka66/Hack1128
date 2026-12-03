@@ -432,14 +432,25 @@ let isListening = false;
 
 if (SpeechRecognitionAPI) {
   recognition = new SpeechRecognitionAPI();
-  recognition.continuous = false;
+  recognition.continuous = true;
   recognition.interimResults = true;
+
+  let silenceTimer = null;
+  const SILENCE_TIMEOUT_MS = 3000; // 3 seconds of silence before auto-stop
+
+  function resetSilenceTimer() {
+    if (silenceTimer) clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {
+      if (isListening) recognition.stop();
+    }, SILENCE_TIMEOUT_MS);
+  }
 
   recognition.onstart = () => {
     isListening = true;
     micListeningBanner.classList.add('show');
     answerInput.value = '';
     answerInput.style.height = '';
+    resetSilenceTimer();
   };
 
   recognition.onresult = (event) => {
@@ -447,9 +458,11 @@ if (SpeechRecognitionAPI) {
     answerInput.value = transcript;
     answerInput.style.height = 'auto';
     answerInput.style.height = Math.min(answerInput.scrollHeight, 160) + 'px';
+    resetSilenceTimer();
   };
 
   recognition.onend = () => {
+    if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
     isListening = false;
     micListeningBanner.classList.remove('show');
     if (inputMode === 'mic' && answerInput.value.trim()) {
