@@ -1,3 +1,67 @@
+// --- i18n ---
+let currentLang = 'ja';
+const T = {
+  ja: {
+    logoSub: 'AIアバター面接コーチ',
+    statusWaiting: '待機中',
+    statusReady: 'アバター準備完了',
+    statusActive: '面接中',
+    setupTitle: '面接の種類を選んでください',
+    setupDesc: 'AIアバターインタビュアーが5問の質問を通じてコーチングし、各回答にリアルタイムフィードバックをお届けします。',
+    typeNewgrad: '新卒', typeNewgradDesc: '就活・新卒採用向け',
+    typeCareer: '中途採用', typeCareerDesc: '経験者・転職向け',
+    typeTech: '技術職', typeTechDesc: 'エンジニア・IT職向け',
+    typeEnglish: '英語面接', typeEnglishDesc: '外資系・グローバル企業',
+    btnStart: '面接を始める →',
+    progressLabel: '面接進行中',
+    answerPlaceholder: '回答を入力、またはマイクボタンで話す',
+    inputHint: '回答を入力またはマイクで話してください',
+    thinking: '考え中…',
+    avatarRole: '採用AI',
+    resultTitle: '面接終了 🎉',
+    resultLabel: '総合スコア',
+    btnRetry: 'もう一度練習する',
+    interviewStart: '面接を開始します。質問が表示されたら回答してください。',
+    interviewEnd: '以上で面接は終了です。ご参加ありがとうございました。結果をご確認ください！',
+  },
+  en: {
+    logoSub: 'AI Avatar Interview Coach',
+    statusWaiting: 'Waiting',
+    statusReady: 'Avatar Ready',
+    statusActive: 'Interviewing',
+    setupTitle: 'Choose Interview Type',
+    setupDesc: 'An AI avatar interviewer will coach you through 5 questions and provide real-time feedback on each answer.',
+    typeNewgrad: 'New Graduate', typeNewgradDesc: 'For fresh graduates',
+    typeCareer: 'Mid-career', typeCareerDesc: 'For experienced professionals',
+    typeTech: 'Technical', typeTechDesc: 'For engineers & IT roles',
+    typeEnglish: 'English Interview', typeEnglishDesc: 'Global & international companies',
+    btnStart: 'Start Interview →',
+    progressLabel: 'Interview in Progress',
+    answerPlaceholder: 'Type your answer or use the mic',
+    inputHint: 'Type your answer or speak with the mic button',
+    thinking: 'Thinking…',
+    avatarRole: 'Hiring AI',
+    resultTitle: 'Interview Complete 🎉',
+    resultLabel: 'Overall Score',
+    btnRetry: 'Practice Again',
+    interviewStart: 'The interview is starting. Answer each question when it appears.',
+    interviewEnd: 'That concludes the interview. Thank you for participating! Please check your results.',
+  },
+};
+
+function t(key) { return T[currentLang][key] ?? T.ja[key] ?? key; }
+
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.documentElement.lang = currentLang;
+  document.getElementById('btn-lang').textContent = currentLang === 'ja' ? 'EN' : 'JA';
+}
+
 // --- State ---
 let selectedType = 'newgrad';
 let presenterEl = null;
@@ -9,6 +73,12 @@ let messageHistory = [];
 let totalScores = [];
 let typewriterTimer = null;
 let pendingMessageCallback = null;
+
+// --- Language toggle ---
+document.getElementById('btn-lang').addEventListener('click', () => {
+  currentLang = currentLang === 'ja' ? 'en' : 'ja';
+  applyLang();
+});
 
 // --- DOM refs ---
 const statusBadge = document.getElementById('status-badge');
@@ -74,8 +144,7 @@ async function initAvatar() {
         presenterReady = true;
         presenterEl.removeAttribute('hidden');
         avatarPlaceholder.style.display = 'none';
-        statusBadge.textContent = 'アバター準備完了';
-        statusBadge.className = 'ready';
+        setStatus('ready');
       }
     });
 
@@ -199,10 +268,43 @@ async function speak(text, onFinished) {
 // --- UI helpers ---
 function setStatus(state) {
   if (state === 'active') {
-    statusBadge.textContent = '面接中';
+    statusBadge.textContent = t('statusActive');
     statusBadge.className = 'active';
+  } else if (state === 'ready') {
+    statusBadge.textContent = t('statusReady');
+    statusBadge.className = 'ready';
+  } else {
+    statusBadge.textContent = t('statusWaiting');
+    statusBadge.className = '';
   }
 }
+
+// --- Back to top ---
+document.getElementById('btn-back').addEventListener('click', () => {
+  if (recognition && isListening) recognition.stop();
+  if (avatarSpeaking && presenterEl) {
+    hideSubtitle();
+    avatarSpeaking = false;
+    pendingMessageCallback = null;
+  }
+  interviewActive = false;
+  questionIndex = 0;
+  messageHistory = [];
+  totalScores = [];
+  messagesEl.innerHTML = '';
+  progressFill.style.width = '0%';
+  progressText.textContent = '';
+  setInputEnabled(false);
+  interviewScreen.classList.remove('show');
+  resultScreen.classList.remove('show');
+  setupScreen.style.display = '';
+  btnStart.disabled = false;
+  if (presenterReady) {
+    setStatus('ready');
+  } else {
+    setStatus('waiting');
+  }
+});
 
 function addMessage(role, text, feedback = null, score = null) {
   const div = document.createElement('div');
@@ -217,7 +319,9 @@ function addMessage(role, text, feedback = null, score = null) {
 
   const nameDiv = document.createElement('div');
   nameDiv.className = 'msg-name';
-  nameDiv.textContent = role === 'ai' ? 'AIインタビュアー' : 'あなた';
+  nameDiv.textContent = role === 'ai'
+    ? (currentLang === 'en' ? 'AI Interviewer' : 'AIインタビュアー')
+    : (currentLang === 'en' ? 'You' : 'あなた');
 
   const bubbleDiv = document.createElement('div');
   bubbleDiv.className = 'msg-bubble';
@@ -391,7 +495,7 @@ async function finishInterview(data) {
     totalScores.push(data.score || 3);
   }
 
-  const closing = "以上で面接は終了です。ご参加ありがとうございました。結果をご確認ください！";
+  const closing = t('interviewEnd');
   speak(closing, () => addMessage('ai', closing));
 
   // Show result
@@ -452,7 +556,7 @@ btnStart.addEventListener('click', async () => {
   interviewActive = true;
   setStatus('active');
 
-  addSystemMessage('面接を開始します。質問が表示されたら回答してください。');
+  addSystemMessage(t('interviewStart'));
   updateProgress(0);
 
   // First question (no userAnswer)

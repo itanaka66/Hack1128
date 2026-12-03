@@ -454,6 +454,34 @@
     }
     .btn-retry:hover { border-color: var(--accent); }
 
+    .btn-lang {
+      padding: 4px 12px;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+    .btn-lang:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-back {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      width: 28px; height: 28px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+
     /* Responsive */
     @media (max-width: 768px) {
       .main { flex-direction: column; }
@@ -509,10 +537,13 @@
       <div class="logo-icon">🎙️</div>
       <div>
         <div class="logo-text">Interview AI</div>
-        <div class="logo-sub">AIアバター面接コーチ</div>
+        <div class="logo-sub" data-i18n="logoSub">AIアバター面接コーチ</div>
       </div>
     </div>
-    <div id="status-badge">待機中</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button id="btn-lang" class="btn-lang">EN</button>
+      <div id="status-badge" data-i18n="statusWaiting">待機中</div>
+    </div>
   </header>
 
   <div class="main">
@@ -529,11 +560,11 @@
         <div class="thinking-dots">
           <span></span><span></span><span></span>
         </div>
-        <span>考え中…</span>
+        <span data-i18n="thinking">考え中…</span>
       </div>
       <div class="avatar-info">
         <div class="avatar-name" id="avatar-name">Perxonaインタビュアー</div>
-        <div class="avatar-role" id="avatar-role">採用AI</div>
+        <div class="avatar-role" id="avatar-role" data-i18n="avatarRole">採用AI</div>
       </div>
     </div>
 
@@ -543,41 +574,44 @@
       <!-- Setup Screen -->
       <div id="setup-screen">
         <div>
-          <h2>面接の種類を選んでください</h2>
-          <p style="margin-top:8px">AIアバターインタビュアーが5問の質問を通じてコーチングし、各回答にリアルタイムフィードバックをお届けします。</p>
+          <h2 data-i18n="setupTitle">面接の種類を選んでください</h2>
+          <p style="margin-top:8px" data-i18n="setupDesc">AIアバターインタビュアーが5問の質問を通じてコーチングし、各回答にリアルタイムフィードバックをお届けします。</p>
         </div>
 
         <div class="type-grid">
           <div class="type-card selected" data-type="newgrad">
             <div class="type-icon">🎓</div>
-            <div class="type-name">新卒</div>
-            <div class="type-desc">就活・新卒採用向け</div>
+            <div class="type-name" data-i18n="typeNewgrad">新卒</div>
+            <div class="type-desc" data-i18n="typeNewgradDesc">就活・新卒採用向け</div>
           </div>
           <div class="type-card" data-type="career">
             <div class="type-icon">💼</div>
-            <div class="type-name">中途採用</div>
-            <div class="type-desc">経験者・転職向け</div>
+            <div class="type-name" data-i18n="typeCareer">中途採用</div>
+            <div class="type-desc" data-i18n="typeCareerDesc">経験者・転職向け</div>
           </div>
           <div class="type-card" data-type="tech">
             <div class="type-icon">💻</div>
-            <div class="type-name">技術職</div>
-            <div class="type-desc">エンジニア・IT職向け</div>
+            <div class="type-name" data-i18n="typeTech">技術職</div>
+            <div class="type-desc" data-i18n="typeTechDesc">エンジニア・IT職向け</div>
           </div>
           <div class="type-card" data-type="english">
             <div class="type-icon">🌐</div>
-            <div class="type-name">英語面接</div>
-            <div class="type-desc">外資系・グローバル企業</div>
+            <div class="type-name" data-i18n="typeEnglish">英語面接</div>
+            <div class="type-desc" data-i18n="typeEnglishDesc">外資系・グローバル企業</div>
           </div>
         </div>
 
-        <button class="btn-start" id="btn-start">面接を始める →</button>
+        <button class="btn-start" id="btn-start" data-i18n="btnStart">面接を始める →</button>
       </div>
 
       <!-- Interview Screen -->
       <div id="interview-screen">
         <div class="progress-bar">
           <div class="progress-label">
-            <span>面接進行中</span>
+            <div style="display:flex;align-items:center;gap:12px">
+              <button id="btn-back" class="btn-back" title="トップに戻る">←</button>
+              <span data-i18n="progressLabel">面接進行中</span>
+            </div>
             <span id="progress-text">質問 1 / 5</span>
           </div>
           <div class="progress-track">
@@ -591,27 +625,28 @@
           <div class="input-row">
             <textarea
               id="answer-input"
-              placeholder="回答を入力、またはマイクボタンで英語を話す"
+              data-i18n-placeholder="answerPlaceholder"
+              placeholder="回答を入力、またはマイクボタンで話す"
               rows="2"
               disabled
             ></textarea>
             <button class="btn-mic" id="btn-mic" disabled title="マイクで回答">🎤</button>
             <button class="btn-send" id="btn-send" disabled title="送信">↑</button>
           </div>
-          <div class="input-hint">質問に英語で回答してください（入力またはマイク）</div>
+          <div class="input-hint" data-i18n="inputHint">回答を入力またはマイクで話してください</div>
         </div>
       </div>
 
       <!-- Result Screen -->
       <div id="result-screen">
         <div class="result-card">
-          <div style="font-size:24px;font-weight:700;margin-bottom:16px">面接終了 🎉</div>
+          <div style="font-size:24px;font-weight:700;margin-bottom:16px" data-i18n="resultTitle">面接終了 🎉</div>
           <div class="result-score" id="result-score">-</div>
-          <div class="result-label">総合スコア</div>
+          <div class="result-label" data-i18n="resultLabel">総合スコア</div>
           <div class="result-stars" id="result-stars">★★★★★</div>
           <div class="result-summary" id="result-summary"></div>
         </div>
-        <button class="btn-retry" onclick="location.reload()">もう一度練習する</button>
+        <button class="btn-retry" onclick="location.reload()" data-i18n="btnRetry">もう一度練習する</button>
       </div>
 
     </div>
