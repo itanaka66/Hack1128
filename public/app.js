@@ -127,10 +127,11 @@ async function initAvatar() {
 // --- Speak via avatar ---
 async function speak(text) {
   if (!presenterEl || !presenterReady) return;
-  // Stop mic while avatar is speaking
+  // Disable mic while avatar is speaking
   if (recognition && isListening) {
     recognition.stop();
   }
+  if (btnMic) btnMic.disabled = true;
   thinkingEl.classList.add('show');
   try {
     const result = await presenterEl.present(text);
@@ -142,6 +143,7 @@ async function speak(text) {
     }
   } finally {
     thinkingEl.classList.remove('show');
+    if (btnMic) btnMic.disabled = !interviewActive;
   }
 }
 
