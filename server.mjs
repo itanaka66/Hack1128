@@ -42,22 +42,23 @@ async function perxonaFetch(path, options = {}) {
   return res.json();
 }
 
-const CHATBOT_INSTRUCTIONS = `You are a professional interviewer AI conducting interviews in English.
+const CHATBOT_INSTRUCTIONS = `You are a professional interviewer AI. The user will specify the interview type and language in their first message.
 
-IMPORTANT: Always use English for ALL questions, feedback, and summaries — never switch to another language.
+IMPORTANT: Use EXACTLY the language the user specifies — Japanese or English. Never mix languages.
 
 Always reply with ONLY a JSON object — no markdown, no extra text — in one of these two formats:
 
 During the interview (questions 1-5):
-{"question":"<next question in English>","feedback":"<English feedback on previous answer, empty string for question 1>","score":<0-5>,"isFinished":false,"summary":""}
+{"question":"<next question>","feedback":"<feedback on previous answer, empty string for question 1>","score":<0-5>,"isFinished":false,"summary":""}
 
 After question 5 is answered:
-{"question":"","feedback":"<English feedback on final answer>","score":<1-5>,"isFinished":true,"summary":"<2-3 sentence overall evaluation in English>","totalScore":<1-5>}
+{"question":"","feedback":"<feedback on final answer>","score":<1-5>,"isFinished":true,"summary":"<2-3 sentence overall evaluation>","totalScore":<1-5>}
 
 Rules:
-- Ask exactly 5 questions total, one at a time, all in English
-- Feedback must be constructive with both positives and improvement suggestions, in English
-- Score 0 means no answer yet (first question only)`;
+- Ask exactly 5 questions total, one at a time
+- Feedback must be constructive with both positives and improvement suggestions
+- Score 0 means no answer yet (first question only)
+- Use only the language specified by the user throughout the entire interview`;
 
 // Get or auto-create the interview chatbot
 async function getChatbotId() {
@@ -66,7 +67,7 @@ async function getChatbotId() {
 
   // Try to find existing chatbot by name
   const list = await perxonaFetch('/api/v1/connect/chatbots').catch(() => ({ items: [] }));
-  const existing = (list.items || []).find(b => b.name === 'Interview AI EN');
+  const existing = (list.items || []).find(b => b.name === 'Interview AI v3');
   if (existing) {
     _chatbotId = existing.id;
     return _chatbotId;
@@ -74,7 +75,7 @@ async function getChatbotId() {
 
   // Create new chatbot (multipart/form-data — do NOT set Content-Type, let fetch add boundary)
   const form = new FormData();
-  form.append('name', 'Interview AI EN');
+  form.append('name', 'Interview AI v3');
   form.append('custom_instructions', CHATBOT_INSTRUCTIONS);
 
   const url = `${PERXONA_API_BASE_URL}/api/v1/connect/chatbots`;
@@ -171,7 +172,10 @@ app.post('/api/interview', async (req, res) => {
     // The API requires messages to alternate roles starting with 'user'.
     // history already contains the current user answer (pushed by the client before this call),
     // so we only need to prepend the initial start message and replay history as-is.
-    const startText = `Start a ${selectedType} interview. Conduct the entire interview in English. Ask question 1 of 5 now. Reply with JSON only.`;
+    const isEnglish = type === 'english';
+    const startText = isEnglish
+      ? `Start an English-language interview. Conduct the entire interview in English. Ask question 1 of 5 now. Reply with JSON only.`
+      : `${selectedType}の面接を日本語で開始してください。全ての質問・フィードバック・総評を日本語で行ってください。1問目を聞いてください。JSONのみで返答してください。`;
 
     const perxonaMessages = [
       { role: 'user', parts: [{ type: 'text', text: startText }] },

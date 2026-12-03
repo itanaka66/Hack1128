@@ -198,7 +198,8 @@ if (SpeechRecognitionAPI && btnMic) {
     isListening = true;
     btnMic.classList.add('listening');
     btnMic.textContent = '⏹';
-    answerInput.placeholder = '聞き取り中… (英語で話してください)';
+    const lang = recognition.lang === 'en-US' ? '英語' : '日本語';
+    answerInput.placeholder = `聞き取り中… (${lang}で話してください)`;
     answerInput.value = '';
   };
 
@@ -355,6 +356,11 @@ btnStart.addEventListener('click', async () => {
   // resumeAudioPlayback must be called from a direct user gesture
   if (presenterEl) {
     await presenterEl.resumeAudioPlayback().catch(() => {});
+  }
+
+  // Set mic language based on interview type
+  if (recognition) {
+    recognition.lang = selectedType === 'english' ? 'en-US' : 'ja-JP';
   }
 
   btnStart.disabled = true;
