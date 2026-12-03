@@ -35,7 +35,7 @@ document.querySelectorAll('.type-card').forEach(card => {
 async function initAvatar() {
   try {
     const configRes = await fetch('/api/config');
-    const { presenterUrl } = await configRes.json();
+    const { presenterUrl, apiBaseUrl } = await configRes.json();
 
     if (!presenterUrl) throw new Error('presenterUrl not found');
 
@@ -65,6 +65,7 @@ async function initAvatar() {
 
     presenterEl.addEventListener('PRESENTER_STATUS', (e) => {
       const status = e.detail?.status;
+      console.log('[Avatar] PRESENTER_STATUS:', status, e.detail);
       if (status === 'Ready') {
         clearTimeout(readyTimeoutId);
         presenterReady = true;
@@ -99,7 +100,9 @@ async function initAvatar() {
     const initOptions = { personalityTrait: 'Professional' };
     if (avatarId) initOptions.avatarId = avatarId;
     if (sceneId) initOptions.sceneId = sceneId;
+    if (apiBaseUrl) initOptions.apiBaseUrl = apiBaseUrl;
 
+    console.log('[Avatar] initializeWithConnectKey', { avatarId, sceneId, apiBaseUrl });
     await presenterEl.initializeWithConnectKey(connect_key, initOptions);
   } catch (e) {
     console.warn('Avatar init failed (continuing without avatar):', e.message);

@@ -93,7 +93,7 @@ async function getChatbotId() {
 
 // --- Config endpoint ---
 app.get('/api/config', (_req, res) => {
-  res.json({ presenterUrl: PRESENTER_URL });
+  res.json({ presenterUrl: PRESENTER_URL, apiBaseUrl: PERXONA_API_BASE_URL });
 });
 
 // --- Connect key (publishable key → browser) ---
