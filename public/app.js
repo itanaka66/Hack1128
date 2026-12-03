@@ -258,6 +258,8 @@ async function speak(text, onFinished) {
   showSubtitle(text);
   thinkingEl.classList.add('show');
   try {
+    // Resume AudioContext before speaking to avoid clipping the first syllable
+    await presenterEl.resumeAudioPlayback().catch(() => {});
     const result = await presenterEl.present(text);
     if (!result.success) {
       console.warn('present() failed:', result.code, result.message);
