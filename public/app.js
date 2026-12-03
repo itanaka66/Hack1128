@@ -15,6 +15,7 @@ const resultScreen = document.getElementById('result-screen');
 const messagesEl = document.getElementById('messages');
 const answerInput = document.getElementById('answer-input');
 const btnSend = document.getElementById('btn-send');
+const btnMic = document.getElementById('btn-mic');
 const btnStart = document.getElementById('btn-start');
 const progressFill = document.getElementById('progress-fill');
 const progressText = document.getElementById('progress-text');
@@ -176,9 +177,69 @@ function updateProgress(index) {
 function setInputEnabled(enabled) {
   answerInput.disabled = !enabled;
   btnSend.disabled = !enabled;
+  if (btnMic) btnMic.disabled = !enabled;
   if (enabled) {
     answerInput.focus();
   }
+}
+
+// --- Voice input (SpeechRecognition) ---
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isListening = false;
+
+if (SpeechRecognitionAPI && btnMic) {
+  recognition = new SpeechRecognitionAPI();
+  recognition.lang = 'en-US';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => {
+    isListening = true;
+    btnMic.classList.add('listening');
+    btnMic.textContent = '⏹';
+    answerInput.placeholder = '聞き取り中… (英語で話してください)';
+    answerInput.value = '';
+  };
+
+  recognition.onresult = (event) => {
+    const transcript = Array.from(event.results).map(r => r[0].transcript).join('');
+    answerInput.value = transcript;
+    answerInput.style.height = 'auto';
+    answerInput.style.height = Math.min(answerInput.scrollHeight, 160) + 'px';
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    btnMic.classList.remove('listening');
+    btnMic.textContent = '🎤';
+    answerInput.placeholder = '回答を入力、またはマイクボタンで英語を話す';
+    if (answerInput.value.trim()) {
+      sendAnswer();
+    }
+  };
+
+  recognition.onerror = (event) => {
+    console.warn('Speech recognition error:', event.error);
+    isListening = false;
+    btnMic.classList.remove('listening');
+    btnMic.textContent = '🎤';
+    answerInput.placeholder = '回答を入力、またはマイクボタンで英語を話す';
+    if (event.error === 'not-allowed') {
+      addSystemMessage('⚠️ マイクのアクセスが拒否されました。ブラウザの設定を確認してください。');
+    }
+  };
+
+  btnMic.addEventListener('click', () => {
+    if (btnMic.disabled) return;
+    if (isListening) {
+      recognition.stop();
+    } else {
+      recognition.start();
+    }
+  });
+} else if (btnMic) {
+  btnMic.style.display = 'none';
 }
 
 // --- Interview logic ---
