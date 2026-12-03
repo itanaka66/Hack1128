@@ -44,7 +44,7 @@ async function perxonaFetch(path, options = {}) {
 
 const CHATBOT_INSTRUCTIONS = `You are a professional interviewer AI. The user will specify the interview type and language in their first message.
 
-IMPORTANT: Use EXACTLY the language the user specifies — Japanese or English. Never mix languages.
+CRITICAL LANGUAGE RULE: Use ONLY the language the user specifies. NEVER mix languages. NEVER translate. If the interview is in English, every word of question, feedback, and summary must be in English. If in Japanese, every word must be in Japanese.
 
 Always reply with ONLY a JSON object — no markdown, no extra text — in one of these two formats:
 
@@ -58,7 +58,7 @@ Rules:
 - Ask exactly 5 questions total, one at a time
 - Feedback must be constructive with both positives and improvement suggestions
 - Score 0 means no answer yet (first question only)
-- Use only the language specified by the user throughout the entire interview`;
+- Use ONLY the specified language throughout the entire interview — no exceptions`;
 
 // Get or auto-create the interview chatbot
 async function getChatbotId() {
@@ -67,7 +67,7 @@ async function getChatbotId() {
 
   // Try to find existing chatbot by name
   const list = await perxonaFetch('/api/v1/connect/chatbots').catch(() => ({ items: [] }));
-  const existing = (list.items || []).find(b => b.name === 'Interview AI v3');
+  const existing = (list.items || []).find(b => b.name === 'Interview AI v4');
   if (existing) {
     _chatbotId = existing.id;
     return _chatbotId;
@@ -75,7 +75,7 @@ async function getChatbotId() {
 
   // Create new chatbot (multipart/form-data — do NOT set Content-Type, let fetch add boundary)
   const form = new FormData();
-  form.append('name', 'Interview AI v3');
+  form.append('name', 'Interview AI v4');
   form.append('custom_instructions', CHATBOT_INSTRUCTIONS);
 
   const url = `${PERXONA_API_BASE_URL}/api/v1/connect/chatbots`;
@@ -184,8 +184,8 @@ app.post('/api/interview', async (req, res) => {
     // so we only need to prepend the initial start message and replay history as-is.
     const isEnglish = type === 'english';
     const startText = isEnglish
-      ? `Start an English-language interview. Conduct the entire interview in English. Ask question 1 of 5 now. Reply with JSON only.`
-      : `${selectedType}の面接を日本語で開始してください。全ての質問・フィードバック・総評を日本語で行ってください。1問目を聞いてください。JSONのみで返答してください。`;
+      ? `You are conducting a ${selectedType} job interview. LANGUAGE: English only — every question, feedback, and summary must be written in English. Do NOT use Japanese anywhere. Ask question 1 of 5 now. Reply with JSON only.`
+      : `${selectedType}の面接を日本語で開始してください。全ての質問・フィードバック・総評を日本語で行ってください。英語は一切使わないでください。1問目を聞いてください。JSONのみで返答してください。`;
 
     const perxonaMessages = [
       { role: 'user', parts: [{ type: 'text', text: startText }] },
