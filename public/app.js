@@ -279,14 +279,14 @@ async function askQuestion(userAnswer = null) {
       return;
     }
 
-    // Add AI question to chat
+    // Add AI question to chat — update UI immediately, speak in background
     if (data.question) {
       messageHistory.push({ role: 'assistant', content: data.question });
       addMessage('ai', data.question);
-      await speak(data.question);
       questionIndex++;
       updateProgress(questionIndex);
       setInputEnabled(true);
+      speak(data.question); // fire-and-forget: don't block UI on avatar speech
     }
 
   } catch (e) {
@@ -309,7 +309,7 @@ async function finishInterview(data) {
 
   const closing = "以上で面接は終了です。ご参加ありがとうございました。結果をご確認ください！";
   addMessage('ai', closing);
-  await speak(closing);
+  speak(closing); // fire-and-forget
 
   // Show result
   const avg = totalScores.length
