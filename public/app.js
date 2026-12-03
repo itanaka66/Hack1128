@@ -258,8 +258,21 @@ async function speak(text, onFinished) {
   showSubtitle(text);
   thinkingEl.classList.add('show');
   try {
-    // Resume AudioContext before speaking to avoid clipping the first syllable
+    // Resume AudioContext and warm it up with a silent buffer before speaking.
+    // Without this warm-up, the AudioContext takes ~200-400ms after resume() to
+    // actually output audio, causing the first syllable to be silently dropped.
     await presenterEl.resumeAudioPlayback().catch(() => {});
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume().catch(() => {});
+      const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.4), ctx.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+      await new Promise(r => setTimeout(r, 400));
+      ctx.close().catch(() => {});
+    } catch (_) {}
     const result = await presenterEl.present(text);
     if (!result.success) {
       console.warn('present() failed:', result.code, result.message);
