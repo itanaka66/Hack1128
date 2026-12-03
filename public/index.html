@@ -548,22 +548,21 @@
     }
 
     .btn-back {
-      position: fixed;
-      top: 16px;
-      right: 20px;
-      z-index: 200;
       background: var(--surface);
       border: 2px solid var(--border);
       color: var(--fg);
       border-radius: 10px;
-      width: 48px; height: 48px;
-      font-size: 22px;
+      padding: 0 16px;
+      height: 40px;
+      font-size: 18px;
+      font-weight: 600;
       cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      display: flex; align-items: center; gap: 6px;
       transition: all 0.2s;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .btn-back:hover { border-color: var(--accent); color: var(--accent); background: var(--bg); }
+    .btn-back:hover { border-color: var(--accent); color: var(--accent); }
 
     /* Responsive */
     @media (max-width: 768px) {
@@ -689,10 +688,9 @@
 
       <!-- Interview Screen -->
       <div id="interview-screen">
-        <button id="btn-back" class="btn-back" title="トップに戻る">←</button>
         <div class="progress-bar">
           <div class="progress-label">
-            <span data-i18n="progressLabel">面接進行中</span>
+            <button id="btn-back" class="btn-back" title="トップに戻る">← <span data-i18n="btnBack">トップへ</span></button>
             <span id="progress-text">質問 1 / 5</span>
           </div>
           <div class="progress-track">
