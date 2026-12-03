@@ -106,9 +106,19 @@ app.get('/api/connect-key', (_req, res) => {
 app.get('/api/avatars', async (_req, res) => {
   try {
     const data = await perxonaFetch('/api/v1/connect/assets/avatars');
+    console.log('[Avatars] response:', JSON.stringify(data).slice(0, 500));
     res.json(data);
   } catch (e) {
-    res.status(e.status || 500).json({ error: e.message });
+    console.error('[Avatars] error:', e.message);
+    // Try alternative endpoint
+    try {
+      const data2 = await perxonaFetch('/api/v1/connect/avatars');
+      console.log('[Avatars] alt response:', JSON.stringify(data2).slice(0, 500));
+      res.json(data2);
+    } catch (e2) {
+      console.error('[Avatars] alt error:', e2.message);
+      res.status(e.status || 500).json({ error: e.message, altError: e2.message });
+    }
   }
 });
 
