@@ -168,28 +168,18 @@ app.post('/api/interview', async (req, res) => {
     const chatbotId = await getChatbotId();
 
     // Build Perxona message array
-    const perxonaMessages = [];
+    // The API requires messages to alternate roles starting with 'user'.
+    // history already contains the current user answer (pushed by the client before this call),
+    // so we only need to prepend the initial start message and replay history as-is.
+    const startText = `Start a ${selectedType} interview. Conduct the entire interview in English. Ask question 1 of 5 now. Reply with JSON only.`;
 
-    // On first turn, tell the chatbot which interview type to run
-    if (!history || history.length === 0) {
-      perxonaMessages.push({
-        role: 'user',
-        parts: [{ type: 'text', text: `Start a ${selectedType} interview. Conduct the entire interview in English. Ask question 1 of 5 now. Reply with JSON only.` }],
-      });
-    } else {
-      // Replay history
-      for (const h of history) {
-        perxonaMessages.push({
-          role: h.role === 'assistant' ? 'assistant' : 'user',
-          parts: [{ type: 'text', text: h.content }],
-        });
-      }
-      // Current user answer
-      perxonaMessages.push({
-        role: 'user',
-        parts: [{ type: 'text', text: userAnswer }],
-      });
-    }
+    const perxonaMessages = [
+      { role: 'user', parts: [{ type: 'text', text: startText }] },
+      ...((history || []).map(h => ({
+        role: h.role === 'assistant' ? 'assistant' : 'user',
+        parts: [{ type: 'text', text: h.content }],
+      }))),
+    ];
 
     let data;
     try {
