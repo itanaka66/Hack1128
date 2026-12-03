@@ -51,7 +51,7 @@ async function initAvatar() {
 
     await Promise.race([
       import(presenterUrl),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Presenter load timeout')), 5000)),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Presenter load timeout')), 15000)),
     ]);
 
     presenterEl.addEventListener('PRESENTER_STATUS', (e) => {
@@ -81,7 +81,7 @@ async function initAvatar() {
     const avatarId = avatarsRes?.items?.[0]?.id;
     const sceneId = scenesRes?.items?.[0]?.id;
 
-    const initOptions = {};
+    const initOptions = { personalityTrait: 'Professional' };
     if (avatarId) initOptions.avatarId = avatarId;
     if (sceneId) initOptions.sceneId = sceneId;
 
@@ -98,7 +98,6 @@ async function speak(text) {
   if (!presenterEl || !presenterReady) return;
   thinkingEl.classList.add('show');
   try {
-    await presenterEl.resumeAudioPlayback().catch(() => {});
     const result = await presenterEl.present(text);
     if (!result.success) {
       console.warn('present() failed:', result.code, result.message);
@@ -292,6 +291,11 @@ btnSend.addEventListener('click', sendAnswer);
 
 // --- Start interview ---
 btnStart.addEventListener('click', async () => {
+  // resumeAudioPlayback must be called from a direct user gesture
+  if (presenterEl) {
+    await presenterEl.resumeAudioPlayback().catch(() => {});
+  }
+
   btnStart.disabled = true;
   setupScreen.style.display = 'none';
   interviewScreen.classList.add('show');
