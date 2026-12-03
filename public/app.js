@@ -78,10 +78,9 @@ async function initAvatar() {
 
     presenterEl.addEventListener('CONNECT_KEY_REJECTED', () => {
       clearTimeout(readyTimeoutId);
-      console.warn('Connect key rejected');
+      console.warn('Connect key rejected — avatar unavailable (domain not whitelisted in Perxona)');
       presenterEl.setAttribute('hidden', '');
       avatarPlaceholder.style.display = 'flex';
-      setStatus('error');
     });
 
     const keyRes = await fetch('/api/connect-key');
