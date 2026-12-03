@@ -461,24 +461,34 @@ if (SpeechRecognitionAPI) {
     resetSilenceTimer();
   };
 
+  let _recognitionErrored = false;
+
   recognition.onend = () => {
     if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
     isListening = false;
     micListeningBanner.classList.remove('show');
     if (inputMode === 'mic' && answerInput.value.trim()) {
       sendAnswer();
+    } else if (inputMode === 'mic' && interviewActive && !avatarSpeaking && !_recognitionErrored) {
+      // No speech captured — restart and keep waiting
+      setTimeout(() => startRecognitionIfMicMode(), 300);
     }
+    _recognitionErrored = false;
   };
 
   recognition.onerror = (event) => {
     console.warn('Speech recognition error:', event.error);
-    isListening = false;
-    micListeningBanner.classList.remove('show');
     if (event.error === 'not-allowed') {
+      _recognitionErrored = true;
+      isListening = false;
+      micListeningBanner.classList.remove('show');
       addSystemMessage(currentLang === 'en'
         ? '⚠️ Microphone access denied. Please check browser settings.'
         : '⚠️ マイクのアクセスが拒否されました。ブラウザの設定を確認してください。');
       setInputMode('text');
+    } else {
+      // For no-speech / network / audio-capture errors: let onend handle retry
+      _recognitionErrored = false;
     }
   };
 } else {
